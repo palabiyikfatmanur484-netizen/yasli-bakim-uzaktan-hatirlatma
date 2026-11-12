@@ -1,9 +1,11 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace YasliBakim.Entities.Enums;
 
 public enum OlaySeviyesi
 {
-    Dusuk = 1,
-    Orta = 2,
-    Yuksek = 3,
-    Kritik = 4
+    [Display(Name = "Düşük")] Dusuk = 1,
+    [Display(Name = "Orta")] Orta = 2,
+    [Display(Name = "Yüksek")] Yuksek = 3,
+    [Display(Name = "Kritik")] Kritik = 4
 }

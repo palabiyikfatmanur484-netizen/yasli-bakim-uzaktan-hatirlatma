@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    Tüm projelerin ortak sürümü (Semantic Versioning: MAJOR.MINOR.PATCH).
+    0.x.y = ilk geliştirme aşaması; arayüz ve veri modeli henüz kararlı sayılmaz.
+    Yeni modül → MINOR artar (0.2.0), yalnızca hata düzeltmesi → PATCH artar (0.1.1).
+    Her sürüm Git'te aynı adla etiketlenir: git tag -a v0.1.0
+    Değişiklikler: CHANGELOG.md
+  -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

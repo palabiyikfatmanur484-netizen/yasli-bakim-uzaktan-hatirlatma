@@ -1,5 +1,6 @@
 ﻿@page
 @model IndexModel
+@using YasliBakim.Entities.Enums
 @{
     ViewData["Title"] = "Genel Bakış";
 }
@@ -10,24 +11,66 @@
     Örnek veriler sentetiktir; gerçek kişilere ait değildir.
 </p>
 
+@if (Model.Mesaj is not null)
+{
+    <div class="alert alert-success" role="status">@Model.Mesaj</div>
+}
+@if (Model.Hata is not null)
+{
+    <div class="alert alert-warning" role="alert">@Model.Hata</div>
+}
+
 <h2 class="h5 mt-4">Açık olaylar (@Model.AcikOlaylar.Count)</h2>
-<table class="table table-sm">
-    <thead><tr><th>Seviye</th><th>Tür</th><th>Yaşlı</th><th>Açıklama</th><th>Durum</th><th>İlgilenen</th><th>Zaman</th></tr></thead>
+@if (Model.AcikOlaylar.Count == 0)
+{
+    <p class="text-muted">Açık olay yok.</p>
+}
+else
+{
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <caption class="visually-hidden">Henüz çözülmemiş olaylar; önce en yüksek seviye</caption>
+    <thead><tr><th scope="col">Seviye</th><th scope="col">Tür</th><th scope="col">Yaşlı</th><th scope="col">Açıklama</th><th scope="col">Durum</th><th scope="col">İlgilenen</th><th scope="col">Zaman</th>@if (Model.OlayIsaretleyebilir){<th scope="col"><span class="visually-hidden">İşlem</span></th>}</tr></thead>
     <tbody>
     @foreach (var o in Model.AcikOlaylar)
     {
+        var renk = o.Seviye switch
+        {
+            OlaySeviyesi.Kritik => "text-bg-danger",
+            OlaySeviyesi.Yuksek => "text-bg-warning",
+            OlaySeviyesi.Orta => "text-bg-info",
+            _ => "text-bg-secondary",
+        };
         <tr>
-            <td>@o.Seviye</td>
-            <td>@o.Tur</td>
-            <td>@o.Yasli.Ad @o.Yasli.Soyad</td>
+            <td><span class="badge @renk">@o.Seviye.GorunenAd()</span></td>
+            <td>@o.Tur.GorunenAd()</td>
+            <td><a asp-page="/Yaslilar/Detay" asp-route-id="@o.YasliId">@o.Yasli.Ad @o.Yasli.Soyad</a></td>
             <td>@o.Aciklama</td>
-            <td>@o.Durum</td>
+            <td>@o.Durum.GorunenAd()</td>
             <td>@(o.IlgilenenBakici is null ? "—" : $"{o.IlgilenenBakici.Ad} {o.IlgilenenBakici.Soyad}")</td>
             <td>@o.OlusmaZamani.ToString("dd.MM.yyyy HH:mm")</td>
+            @if (Model.OlayIsaretleyebilir)
+            {
+                <td class="text-nowrap">
+                    @if (o.Durum == OlayDurumu.Acik)
+                    {
+                        <form method="post" asp-page-handler="Goruldu" class="d-inline">
+                            <input type="hidden" name="olayId" value="@o.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary" aria-label="@o.Yasli.Ad @o.Yasli.Soyad: @o.Tur.GorunenAd() olayını gördüm">Gördüm</button>
+                        </form>
+                    }
+                    <form method="post" asp-page-handler="Cozuldu" class="d-inline">
+                        <input type="hidden" name="olayId" value="@o.Id" />
+                        <button type="submit" class="btn btn-sm btn-success" aria-label="@o.Yasli.Ad @o.Yasli.Soyad: @o.Tur.GorunenAd() olayı çözüldü">Çözüldü</button>
+                    </form>
+                </td>
+            }
         </tr>
     }
     </tbody>
 </table>
+</div>
+}
 
 <h2 class="h5 mt-4">Yaşlılar (@Model.Yaslilar.Count)</h2>
 <table class="table table-sm">

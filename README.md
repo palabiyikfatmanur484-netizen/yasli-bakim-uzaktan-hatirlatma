@@ -2,7 +2,7 @@
 
 Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatırlatan; günlük durumlarını kaydeden ve olağan dışı bir durumda (kaçırılan ilaç, acil buton vb.) yakınlarını bilgilendiren web uygulaması.
 
-> **Durum:** Hafta 7: Günlük Durum ve Aktivite Kaydı modülü (günlük ruh hali/ağrı bildirimi, aktivite girişi, gün gün geçmiş, kötü durum alarmı) tamamlandı.
+> **Durum:** Hafta 8: **Ara sürüm `v0.1.0`**. Modüller uçtan uca entegre edildi (hatırlatma → yaşlı paneli → olay → yakın panelinde Gördüm/Çözüldü). Demo senaryosu: [docs/AraSurum.md](docs/AraSurum.md#demo-senaryosu-yaklaşık-5-dakika) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Modüller
 
@@ -32,6 +32,8 @@ Katmanlı mimari: **Sunum** (`yaslibakimapp`) → **İş** (`YasliBakim.Business
 - Kimlik doğrulama, roller ve güvenlik notu: [docs/Guvenlik.md](docs/Guvenlik.md)
 - İlaç/Aktivite Hatırlatma modülü: [docs/Hatirlatma.md](docs/Hatirlatma.md)
 - Günlük Durum ve Aktivite Kaydı modülü: [docs/GunlukDurum.md](docs/GunlukDurum.md)
+- Ara sürüm, entegrasyon, demo senaryosu: [docs/AraSurum.md](docs/AraSurum.md)
+- İlerleme raporu: [docs/IlerlemeRaporu.md](docs/IlerlemeRaporu.md) · Yapay zekâ kullanım günlüğü: [docs/YapayZekaGunlugu.md](docs/YapayZekaGunlugu.md)
 
 ## Kurulum ve çalıştırma
 
@@ -50,7 +52,8 @@ Bağlantı dizesi `yaslibakimapp/appsettings.json` içindeki `DefaultConnection`
 `yonetici@ornek.test` (Yönetici), `selin@ornek.test` (Bakıcı), `ayse@ornek.test` (Yaşlı). Tam liste: [docs/Guvenlik.md](docs/Guvenlik.md#demo-hesapları-yalnızca-geliştirme-ortamı).
 
 ```bash
-dotnet test YasliBakim.slnx      # CRUD, kısıt, parola hash ve rol erişim testleri
+dotnet test YasliBakim.slnx      # 126 test: birim, CRUD/kısıt, rol/sahiplik, sayfa ve uçtan uca senaryo
+dotnet test YasliBakim.slnx --filter UctanUcaTestleri   # yalnızca demo senaryosu
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular.sql   # örnek sorgular
 ```
 
@@ -63,4 +66,5 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular
 | 5 | Kullanıcı yönetimi ve kimlik doğrulama | ✅ |
 | 6 | Çekirdek Modül A: İlaç/Aktivite Hatırlatma | ✅ |
 | 7 | Günlük Durum ve Aktivite Kaydı | ✅ |
-| 8–15 | Modüllerin geliştirilmesi | ⏳ |
+| 8 | Vize: ara sürüm `v0.1.0`, entegrasyon, demo | ✅ |
+| 9–15 | Modüllerin geliştirilmesi | ⏳ |

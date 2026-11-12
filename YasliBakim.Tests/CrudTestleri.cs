@@ -32,7 +32,7 @@ public class CrudTestleri : IDisposable
         _bakiciService = new BakiciManager(new EfBakiciRepository(c), new EfGenericRepository<YasliBakici>(c), yasliRepo);
         _hatirlatmaService = new HatirlatmaManager(hatirlatmaRepo, aktiviteRepo, yasliRepo, _saat);
         _takipService = new HatirlatmaTakipManager(hatirlatmaRepo, aktiviteRepo, olayRepo, _saat);
-        _olayService = new OlayManager(olayRepo);
+        _olayService = new OlayManager(olayRepo, new EfGenericRepository<YasliBakici>(c), _saat);
     }
 
     public void Dispose() => _db.Dispose();
@@ -217,6 +217,9 @@ public class CrudTestleri : IDisposable
     {
         var yasli = YeniYasli();
         await _yasliService.EkleAsync(yasli);
+        var bakici = YeniBakici();
+        await _bakiciService.EkleAsync(bakici);
+        await _bakiciService.YasliyaAtaAsync(yasli.Id, bakici.Id, null, true);
         var h = YeniHatirlatma(yasli.Id);
         await _hatirlatmaService.EkleAsync(h);
 
@@ -226,8 +229,11 @@ public class CrudTestleri : IDisposable
         Assert.Equal(kayit.Id, olay.AktiviteKaydiId);
         Assert.Equal(OlaySeviyesi.Yuksek, olay.Seviye);
 
-        await _olayService.CozulduIsaretleAsync(olay.Id);
+        await _olayService.CozulduIsaretleAsync(olay.Id, bakici.Id);
         Assert.Empty(await _olayService.AcikOlaylarAsync());
+        var cozulen = (await _olayService.GetirAsync(olay.Id))!;
+        Assert.Equal(bakici.Id, cozulen.IlgilenenBakiciId);
+        Assert.Equal(_saat.GetLocalNow().DateTime, cozulen.CozulmeZamani);
     }
 
     // --- Örnek veri ---

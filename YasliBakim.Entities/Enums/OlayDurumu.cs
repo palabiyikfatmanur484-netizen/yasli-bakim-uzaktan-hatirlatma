@@ -1,8 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace YasliBakim.Entities.Enums;
 
 public enum OlayDurumu
 {
-    Acik = 1,
-    Goruldu = 2,
-    Cozuldu = 3
+    [Display(Name = "Açık")] Acik = 1,
+    [Display(Name = "Görüldü")] Goruldu = 2,
+    [Display(Name = "Çözüldü")] Cozuldu = 3
 }

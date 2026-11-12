@@ -1,8 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace YasliBakim.Entities.Enums;
 
 public enum OlayTuru
 {
-    AcilButon = 1,
-    KacirilanHatirlatma = 2,
-    Anomali = 3
+    [Display(Name = "Acil buton")] AcilButon = 1,
+    [Display(Name = "Kaçırılan hatırlatma")] KacirilanHatirlatma = 2,
+    [Display(Name = "Anomali")] Anomali = 3
 }

@@ -28,6 +28,15 @@ public class IndexModel : PageModel
     public List<(Yasli Yasli, List<Hatirlatma> Bugun)> Yaslilar { get; } = new();
     public List<Olay> AcikOlaylar { get; private set; } = new();
 
+    // Olayla yalnızca bakıcı ilgilenir; yönetici olayları görür ama işaretlemez (Hafta 7'deki "yönetici yalnızca görüntüler" ilkesi).
+    public bool OlayIsaretleyebilir => User.BakiciId() is not null;
+
+    [TempData]
+    public string? Mesaj { get; set; }
+
+    [TempData]
+    public string? Hata { get; set; }
+
     public async Task OnGetAsync()
     {
         // Filtre sunucuda uygulanır; bakıcının göremeyeceği kayıtlar sayfaya hiç gelmez.
@@ -43,5 +52,33 @@ public class IndexModel : PageModel
         }
 
         AcikOlaylar = await _olayService.AcikOlaylarAsync(bakiciId);
+    }
+
+    public Task<IActionResult> OnPostGorulduAsync(int olayId) =>
+        OlayIsleAsync(olayId, b => _olayService.GorulduIsaretleAsync(olayId, b), "Olay görüldü olarak işaretlendi; ilgilenen olarak siz görünüyorsunuz.");
+
+    public Task<IActionResult> OnPostCozulduAsync(int olayId) =>
+        OlayIsleAsync(olayId, b => _olayService.CozulduIsaretleAsync(olayId, b), "Olay çözüldü ve listeden kaldırıldı.");
+
+    private async Task<IActionResult> OlayIsleAsync(int olayId, Func<int, Task> islem, string basariMesaji)
+    {
+        // Bakıcı kimliği formdan değil oturumdan; atanmış olup olmadığını servis kontrol eder.
+        if (User.BakiciId() is not { } bakiciId)
+            return Forbid();
+
+        try
+        {
+            await islem(bakiciId);
+            Mesaj = basariMesaji;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException)
+        {
+            Hata = ex.Message;
+        }
+        return RedirectToPage();
     }
 }
