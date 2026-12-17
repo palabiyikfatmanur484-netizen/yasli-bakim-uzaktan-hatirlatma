@@ -17,18 +17,24 @@ public class IndexModel : PageModel
     private readonly IBakiciService _bakiciService;
     private readonly IHatirlatmaService _hatirlatmaService;
     private readonly IOlayService _olayService;
+    private readonly IYakinPaneliService _panel;
 
     public IndexModel(IYasliService yasliService, IBakiciService bakiciService,
-        IHatirlatmaService hatirlatmaService, IOlayService olayService)
+        IHatirlatmaService hatirlatmaService, IOlayService olayService, IYakinPaneliService panel)
     {
         _yasliService = yasliService;
         _bakiciService = bakiciService;
         _hatirlatmaService = hatirlatmaService;
         _olayService = olayService;
+        _panel = panel;
     }
 
     public List<(Yasli Yasli, List<Hatirlatma> Bugun)> Yaslilar { get; } = new();
     public List<Olay> AcikOlaylar { get; private set; } = new();
+
+    // Hafta 11: yaşlı başına durum kartları (en çok ilgi isteyen önce).
+    public List<YasliDurumKarti> Kartlar { get; private set; } = new();
+    public DateTime Simdi { get; private set; }
 
     // Olay filtresi (Hafta 10). Adres çubuğunda durur (?FiltreTur=Sessizlik): filtreli liste yer imine eklenebilir,
     // işlem sonrası yönlendirmede de korunur. Geçersiz değer (ör. FiltreTur=99) filtre yok sayılır.
@@ -69,6 +75,8 @@ public class IndexModel : PageModel
     {
         // Filtre sunucuda uygulanır; bakıcının göremeyeceği kayıtlar sayfaya hiç gelmez.
         var bakiciId = User.BakiciId();
+        Kartlar = await _panel.KartlariGetirAsync(bakiciId);
+        Simdi = DateTime.Now;
         var yaslilar = bakiciId is null
             ? await _yasliService.TumunuGetirAsync()
             : await _bakiciService.YaslilariGetirAsync(bakiciId.Value);

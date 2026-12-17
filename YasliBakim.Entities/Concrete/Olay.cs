@@ -33,5 +33,13 @@ public class Olay : BaseEntity
 
     public bool KonumVarMi => Enlem is not null && Boylam is not null;
 
+    // Hafta 11 – bildirim yönetimi: olay için yakınlara bildirim kayıtları oluşturuldu mu? Acil butonda olayla birlikte
+    // true yazılır; diğer olayları BildirimManager.OlayBildirimleriniPlanlaAsync bulur ve tercihe göre planlar.
+    public bool BildirimPlanlandi { get; set; }
+
+    // Hafta 11 – acil durum yükseltmesi: acil olay belirli süre kimse tarafından görülmezse yakınlara ikinci (tekrar) bildirim
+    // gider; bu alan o anı tutar ve yükseltmenin bir kez yapılmasını sağlar.
+    public DateTime? YukseltmeZamani { get; set; }
+
     public ICollection<Bildirim> Bildirimler { get; set; } = new List<Bildirim>();
 }

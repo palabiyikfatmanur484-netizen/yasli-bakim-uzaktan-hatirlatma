@@ -41,7 +41,8 @@ public class YasliBakimDbContext : DbContext
 
         modelBuilder.Entity<Bakici>(e =>
         {
-            e.ToTable("Bakicilar");
+            // Hafta 11: bildirim tercihi geçerli bir olay seviyesi olmalı (1 Düşük … 4 Kritik).
+            e.ToTable("Bakicilar", t => t.HasCheckConstraint("CK_Bakici_BildirimSeviyesi", "[EnAzBildirimSeviyesi] BETWEEN 1 AND 4"));
 
             e.Property(x => x.Ad).HasMaxLength(50).IsRequired();
             e.Property(x => x.Soyad).HasMaxLength(50).IsRequired();
@@ -148,6 +149,8 @@ public class YasliBakimDbContext : DbContext
             // Yakın paneli: açık olaylar, önce en kritik olanlar.
             e.HasIndex(x => new { x.Durum, x.Seviye }).HasDatabaseName("IX_Olay_Durum_Seviye");
             e.HasIndex(x => new { x.YasliId, x.OlusmaZamani }).HasDatabaseName("IX_Olay_Yasli_Zaman");
+            // Hafta 11: bildirim planlayıcısının sorgusu; yalnızca planlanmamış (az sayıda) satırı tutan süzgeçli indeks.
+            e.HasIndex(x => x.BildirimPlanlandi).HasFilter("[BildirimPlanlandi] = 0").HasDatabaseName("IX_Olay_BildirimPlanlanmamis");
         });
 
         // Hafta 9 – 1-N: Olay -> Bildirim, Bakıcı -> Bildirim (alıcı)

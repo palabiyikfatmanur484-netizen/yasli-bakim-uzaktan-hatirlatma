@@ -16,6 +16,8 @@ public class Bakici : BaseEntity
     // Hafta 9: ntfy uygulamasında abone olunan konu adı. Boşsa yakına harici bildirim gönderilmez.
     // Konu adı tahmin edilemez olmalı (bilen herkes abone olabilir); bu yüzden kullanıcı kendisi belirler.
     public string? BildirimKonusu { get; set; }
+    // Hafta 11: bu seviyenin altındaki olaylar için harici bildirim gönderilmez (panelde yine görünür). Acil buton her zaman gönderilir.
+    public OlaySeviyesi EnAzBildirimSeviyesi { get; set; } = OlaySeviyesi.Yuksek;
 
     public ICollection<YasliBakici> Yaslilar { get; set; } = new List<YasliBakici>();
     public ICollection<Hatirlatma> OlusturduguHatirlatmalar { get; set; } = new List<Hatirlatma>();

@@ -1,5 +1,6 @@
 @page
 @model yaslibakimapp.Pages.Hesap.BildirimModel
+@using YasliBakim.Entities.Enums
 @{
     ViewData["Title"] = "Bildirim ayarları";
 }
@@ -40,6 +41,27 @@
 
 <form method="post" asp-page-handler="Test">
     <button type="submit" class="btn btn-outline-secondary" disabled="@string.IsNullOrWhiteSpace(Model.Konu)">Test bildirimi gönder</button>
+</form>
+
+<h2 class="h5 mt-4">Hangi olaylar bildirilsin?</h2>
+<p class="small text-muted mb-2">
+    Acil buton her zaman bildirilir ve kimse 5 dakika içinde "Gördüm" demezse tüm yakınlara tekrar bildirim gider.
+    Diğer olaylar (kaçırılan ilaç, uzun sessizlik, kötü gün, haftalık analiz) seçtiğiniz seviyeden itibaren bildirilir;
+    altındakiler yalnızca panelde görünür.
+</p>
+<form method="post" asp-page-handler="Tercih" class="row g-2 align-items-end mb-3" style="max-width: 40rem">
+    <div class="col">
+        <label for="EnAzSeviye" class="form-label">En az seviye</label>
+        <select asp-for="EnAzSeviye" class="form-select">
+            @foreach (var s in Enum.GetValues<YasliBakim.Entities.Enums.OlaySeviyesi>())
+            {
+                <option value="@s">@s.GorunenAd() ve üstü</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Tercihi kaydet</button>
+    </div>
 </form>
 
 <p class="small text-muted mt-4">

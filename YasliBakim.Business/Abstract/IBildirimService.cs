@@ -1,4 +1,5 @@
 using YasliBakim.Business.Entegrasyon;
+using YasliBakim.Entities.Enums;
 
 namespace YasliBakim.Business.Abstract;
 
@@ -17,4 +18,15 @@ public interface IBildirimService
 
     // Ayarlar sayfasındaki "Test bildirimi gönder": kayıt açmadan doğrudan kanala gönderir, sonucu döndürür.
     Task<GonderimSonucu> TestGonderAsync(int bakiciId, CancellationToken iptal = default);
+
+    // Hafta 11 – bildirim yönetimi: bildirim kayıtları oluşturulmamış olaylar için, yakınların tercihine göre "Bekliyor"
+    // bildirimler oluşturur (acil buton her yakına). Döndürdüğü değer işlenen olay sayısıdır.
+    Task<int> OlayBildirimleriniPlanlaAsync();
+
+    // Hafta 11 – acil durum yükseltmesi: 5 dakikadır kimsenin görmediği acil olaylar için tüm yakınlara tekrar bildirimi (bir kez).
+    Task<int> AcilYukseltmeleriIsleAsync();
+
+    // Yakının "bu seviyeden itibaren bildir" tercihi. Geçersiz değer ArgumentException.
+    Task<OlaySeviyesi> TercihGetirAsync(int bakiciId);
+    Task TercihGuncelleAsync(int bakiciId, OlaySeviyesi enAzSeviye);
 }

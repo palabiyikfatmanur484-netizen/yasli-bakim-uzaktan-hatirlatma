@@ -39,10 +39,10 @@ Proje planlanan takvimde. Kullanıcı yönetimi, veritabanı ve iki çekirdek mo
 
 1. ✅ **Harici API entegrasyonu (Hafta 9, `v0.2.0`):** acil butonda konum, yakınlara ntfy ile anlık bildirim. Ayrıntı: [Entegrasyon.md](Entegrasyon.md).
 1. ✅ **Anomali modülü (Hafta 10, `v0.3.0`):** uzun süre hiç durum bildirmeme (sessizlik) uyarısı, art arda kaçırılan doz için seviye yükseltme, olay listesinde filtre ve toplu kapatma. Ayrıntı: [Anomali.md](Anomali.md).
+1. ✅ **Yakın paneli ve acil durum (Hafta 11, `v0.4.0`):** durum kartları, açık olay rozeti, kendiliğinden yenileme, görülmeyen acilin yükseltilmesi, bildirim tercihi. Ayrıntı: [YakinPaneli.md](YakinPaneli.md).
 2. **Yönetici ekranları:** yaşlı hesabı açma, bakıcı-yaşlı atama/kaldırma (şu an yalnızca örnek veriyle).
-3. **Yakın paneli iyileştirmesi:** açık olay sayısı rozeti, sayfanın kendiliğinden yenilenmesi.
-4. **Güvenlik:** IP tabanlı hız sınırlama (`AddRateLimiter`).
-5. Her modül sonrası: uçtan uca senaryonun genişletilmesi, sürüm artırımı (`0.2.0`, …) ve CHANGELOG.
+3. **Güvenlik:** IP tabanlı hız sınırlama (`AddRateLimiter`).
+4. Her modül sonrası: uçtan uca senaryonun genişletilmesi, sürüm artırımı (`0.2.0`, …) ve CHANGELOG.
 
 ## Riskler
 

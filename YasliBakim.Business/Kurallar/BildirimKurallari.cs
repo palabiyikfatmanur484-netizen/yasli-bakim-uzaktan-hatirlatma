@@ -60,14 +60,36 @@ public static partial class BildirimKurallari
             : $"alınamadı; kayıtlı adres: {olay.Yasli.Adres}";
     }
 
-    public static BildirimMesaji MesajOlustur(Olay olay, string konu)
+    // --- Hafta 11: bildirim yönetimi ve acil durum yükseltmesi ---
+
+    // Acil olay bu süre içinde hiçbir yakın tarafından "Gördüm" denmezse tüm yakınlara tekrar (yükseltme) bildirimi gider.
+    public static readonly TimeSpan AcilYukseltmeSuresi = TimeSpan.FromMinutes(5);
+    public const int PlanlamaTurBasinaEnFazla = 50;
+
+    /// <summary>
+    /// Yakının tercihine göre olay için harici bildirim gerekir mi? Acil buton tercihten bağımsız her zaman gönderilir
+    /// (yakın acil bildirimi kapatamaz). Diğer olaylar yakının seçtiği en az seviyeden itibaren gönderilir.
+    /// </summary>
+    public static bool BildirimGerekirMi(Olay olay, Bakici yakin) =>
+        olay.Tur == OlayTuru.AcilButon || olay.Seviye >= yakin.EnAzBildirimSeviyesi;
+
+    // Yükseltme yalnızca hâlâ "Açık" (kimse görmemiş) acil olay için ve bir kez yapılır.
+    public static bool YukseltmeGerekirMi(Olay olay, DateTime simdi) =>
+        olay.Tur == OlayTuru.AcilButon && olay.Durum == OlayDurumu.Acik && olay.YukseltmeZamani is null
+        && simdi - olay.OlusmaZamani >= AcilYukseltmeSuresi;
+
+    public static bool TercihGecerliMi(OlaySeviyesi seviye) => Enum.IsDefined(seviye);
+
+    public static BildirimMesaji MesajOlustur(Olay olay, string konu, bool yukseltme = false)
     {
         var kisi = $"{olay.Yasli.Ad} {olay.Yasli.Soyad}";
         var acil = olay.Tur == OlayTuru.AcilButon;
-        var baslik = acil ? $"ACİL: {kisi}" : $"{olay.Seviye.GorunenAd()}: {kisi}";
+        var baslik = acil ? $"{(yukseltme ? "TEKRAR – " : "")}ACİL: {kisi}" : $"{olay.Seviye.GorunenAd()}: {kisi}";
         var metin = acil
             ? $"{olay.OlusmaZamani:HH:mm} acil butona bastı. Konum: {KonumMetni(olay)}."
             : $"{olay.OlusmaZamani:dd.MM HH:mm} {olay.Tur.GorunenAd()}: {olay.Aciklama}";
+        if (yukseltme)
+            metin = $"{(int)AcilYukseltmeSuresi.TotalMinutes} dakikadır kimse \"Gördüm\" demedi. " + metin;
         if (acil && !string.IsNullOrWhiteSpace(olay.Yasli.Telefon))
             metin += $" Telefon: {olay.Yasli.Telefon}";
 

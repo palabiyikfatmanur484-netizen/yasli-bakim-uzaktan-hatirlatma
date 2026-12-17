@@ -26,7 +26,7 @@ public class BildirimTestleri : IDisposable
     {
         var c = _db.Context;
         _olay = new OlayManager(new EfOlayRepository(c), new EfGenericRepository<YasliBakici>(c), _saat);
-        _bildirim = new BildirimManager(new EfBildirimRepository(c), new EfBakiciRepository(c), _kanal, _konum, _saat,
+        _bildirim = new BildirimManager(new EfBildirimRepository(c), new EfBakiciRepository(c), new EfOlayRepository(c), _kanal, _konum, _saat,
             NullLogger<BildirimManager>.Instance);
 
         _yasli = new Yasli { Ad = "Ayşe", Soyad = "Test", DogumTarihi = new DateOnly(1945, 1, 1), Telefon = "0500 000 00 01", Adres = "Kayıtlı Sk. No:5" };

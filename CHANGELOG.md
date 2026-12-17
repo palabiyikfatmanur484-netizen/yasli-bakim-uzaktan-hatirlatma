@@ -3,6 +3,22 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 `0.x` sürümleri ilk geliştirme aşamasıdır: veri modeli ve arayüz henüz kararlı değildir.
 
+## [0.4.0] - 2026-12-17 (Hafta 11: İleri modül – yakın paneli ve acil durum)
+
+### Eklendi
+- **Yakın paneli:** Genel Bakış'ın başında her yaşlı için durum kartı (Acil / Dikkat / İzlenmeli / İyi; renk + simge + metin), son yaşam belirtisi ("3 saat önce"), açık olay sayısı ve son analiz düzeyi. Kartlar en kötüden iyiye sıralanır.
+- Menüde **açık olay rozeti** (acil varsa kırmızı; ekran okuyucu metniyle).
+- Panelin **kendiliğinden yenilenmesi** (60 sn; olay seçiliyken, bir alana yazılırken ya da sekme arka plandayken yenilemez; anahtarla kapatılabilir).
+- **Acil yükseltme:** acil olay 5 dakika içinde hiçbir yakın tarafından "Gördüm" denmezse tüm yakınlara bir kez "TEKRAR – ACİL" bildirimi.
+- **Bildirim tercihi:** her yakın "hangi seviyeden itibaren bildirilsin" seçer; acil buton tercihten bağımsız her zaman bildirilir.
+- Acil buton dışındaki olaylar (kaçırılan ilaç, sessizlik, kötü gün, aktivite analizi) artık yakınlara da bildirilir: arka plan servisi her turda planla → yükselt → gönder.
+- Migration `YakinPaneliVeAcilDurum`: `Olay.BildirimPlanlandi`, `Olay.YukseltmeZamani`, `Bakici.EnAzBildirimSeviyesi` (CHECK `CK_Bakici_BildirimSeviyesi`), `Bildirim.YukseltmeMi`, süzgeçli indeks `IX_Olay_BildirimPlanlanmamis`. Mevcut olaylar "planlandı" sayılır (geçmiş olaylar için toplu bildirim gitmez).
+- 37 yeni test (toplam 279): kurallar, planlama, yükseltme sınırları, tercih doğrulaması (servis + veritabanı + sayfa), kart/rozet sahipliği, uçtan uca Hafta 11 adımı.
+- Doküman: [docs/YakinPaneli.md](docs/YakinPaneli.md).
+
+### Değişti
+- `BildirimManager` olay deposunu da alır; `IBildirimService`'e `OlayBildirimleriniPlanlaAsync`, `AcilYukseltmeleriIsleAsync`, `TercihGetirAsync`, `TercihGuncelleAsync` eklendi.
+
 ## [0.3.0] - 2026-12-17 (Hafta 10: Yapay zekâ bileşeni – aktivite anomali tespiti)
 
 ### Eklendi
@@ -65,6 +81,7 @@ Hafta 3–8 çalışmalarının entegre edilmiş ilk çalışan sürümü.
 - Acil butona art arda basmak her seferinde yeni kritik alarm açıyordu; 5 dakika içinde açık acil olay varsa yenisi açılmaz.
 - Acil olay ve çözülme zamanı uygulama saatinden bağımsız `DateTime.Now` ile yazılıyordu.
 
+[0.4.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.4.0
 [0.3.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.3.0
 [0.2.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.2.0
 [0.1.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.1.0

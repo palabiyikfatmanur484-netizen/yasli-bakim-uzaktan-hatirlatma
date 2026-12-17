@@ -68,6 +68,7 @@ public class OlayManager : IOlayService
         // ya ikisi birden kaydedilir ya hiçbiri. Gönderimi arka plan servisi yapar; bu istek harici servisi beklemez.
         foreach (var yb in await _yasliBakiciRepository.GetAllAsync(yb => yb.YasliId == yasliId))
             olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi });
+        olay.BildirimPlanlandi = true;   // Hafta 11: acilde tercih yok, her yakına gider; planlayıcı bu olayı atlar.
 
         await _repository.AddAsync(olay);
         await _repository.SaveAsync();

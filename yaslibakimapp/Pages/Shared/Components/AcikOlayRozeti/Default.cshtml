@@ -1,0 +1,6 @@
+@model YasliBakim.Business.Abstract.OlayRozeti
+@if (Model.Sayi > 0)
+{
+    <span class="badge rounded-pill @(Model.AcilVar ? "text-bg-danger" : "text-bg-warning")" id="acik-olay-rozeti"
+          data-sayi="@Model.Sayi">@Model.Sayi<span class="visually-hidden"> açık olay@(Model.AcilVar ? ", acil var" : "")</span></span>
+}

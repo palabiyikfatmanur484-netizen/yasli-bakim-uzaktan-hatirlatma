@@ -20,6 +20,7 @@ Yapay zekâ (Claude) projede **danışman ve kod yardımcısı** olarak kullanı
 | 8 | Entegrasyon ve ara sürüm | Aşağıda | 126 test + LocalDB'de demo akışı | [AraSurum.md](AraSurum.md) |
 | 9 | Harici API (konum, bildirim) | Aşağıda | 161 test (sahte HTTP işleyiciyle), LocalDB + gerçek Nominatim ile canlı deneme | [Entegrasyon.md](Entegrasyon.md) |
 | 10 | Yapay zekâ bileşeni (aktivite anomali) + kural tabanlı anomali | Aşağıda | 242 test (81 yeni; sahte model + sahte HTTP), 2 mutasyon kontrolü | [YapayZekaBileseni.md](YapayZekaBileseni.md), [Anomali.md](Anomali.md) |
+| 11 | Yakın paneli ve acil durum modülü | Aşağıda | 279 test (37 yeni), 2 mutasyon kontrolü | [YakinPaneli.md](YakinPaneli.md) |
 
 ## Hafta 8 ayrıntısı
 
@@ -134,3 +135,23 @@ Kural sinyalleri (kural düzeyi: yuksek):
 | 401 / zaman aşımı / ağ hatası | Çağrı başarısız | Aynı, neden kayıtlı; uygulama çökmez |
 
 **Canlı API denemesi:** projede API anahtarı tanımlı olmadığı için gerçek modelle çalıştırılmadı. Anahtar tanımlanınca ilk gerçek yanıtlar `AktiviteAnalizleri.YapayZekaYaniti` sütunundan bu tabloya eklenecek.
+
+## Hafta 11 ayrıntısı
+
+| # | İstek / kullanım | Yapay zekânın katkısı | Benim kararım / değişikliğim | Doğrulama |
+|---|---|---|---|---|
+| 1 | Acil durum akışı nasıl olmalı, görülmeyen acilde ne yapılır? | "Yükseltme (escalation)" kavramı; süre + tekrar sayısı seçenekleri | **5 dakika, yalnızca bir kez**, aynı yakın listesine. Sonsuz tekrar 10 sn'de bir bildirim yağdırırdı; ikinci kademe (112 / yönetici) bilinen sınır olarak bırakıldı | Sınır testi: 4:59'da yok, 5:00'te var; görülmüş, çözülmüş, zaten yükseltilmiş ve acil olmayan olayda yok |
+| 2 | Diğer modüllerin olayları yakına nasıl bildirilsin? | İki seçenek: her olay üreten yere bildirim kodu eklemek ya da olaya "planlanmadı" işareti koyup tek yerde planlamak | İkincisi (giden kutusu genişletmesi). Olay üreten beş yer değişmedi; yeni olay türü kendiliğinden bildirilir | Planlama testleri; uçtan uca Hafta 11 adımı |
+| 3 | Migration'da eski olaylar ne olacak? | Yeni `bool` sütunu varsayılanla `false` olur → ilk açılışta geçmiş tüm olaylar için bildirim gider uyarısı | Migration'da mevcut satırlar için varsayılan **`true`** elle yazıldı; örnek veri de olaylarını "planlandı" işaretler | LocalDB'de migration uygulandı: mevcut olaylardan planlanmamış kalan 0, 5 bakıcının tercihi "Yüksek" (SQL sorgusuyla bakıldı) |
+| 4 | Bildirim tercihi doğrulaması | Üç katmanlı doğrulama önerisi | Sayfa (model bağlama), servis (`ArgumentException`), veritabanı (CHECK 1–4). Acil buton tercihten bağımsız: "bildirim kapatma, acili kaçırma isteği değildir" | Geçersiz değer üç katmanda ayrı ayrı test edildi |
+| 5 | Kart durumu kuralı | Sinyallerin önceliklendirilmesi (acil > yüksek olay / 12 sa sessizlik / Orta+ analiz > açık olay / kayıt yok) | Kural saf fonksiyon (`YakinPaneliKurallari.GenelDurum`); sessizlik eşiği Hafta 10'daki sabitten okunur, iki yerde ayrı sayı tutulmaz | 8 durumlu Theory testi |
+| 6 | Erişilebilirlik | Durumun yalnızca renkle verilmemesi; rozete ekran okuyucu metni; otomatik yenilemenin kullanıcıyı bölmemesi | Renk + simge + metin; `aria-label`; yenileme olay seçiliyken / yazarken / sekme gizliyken yapılmaz ve kapatılabilir | Sayfa testleri (kart `aria-label`, rozet metni) |
+
+**Mutasyon kontrolü** (testlerin gerçekten hatayı yakaladığını görmek için kod bilerek bozuldu, sonra geri alındı):
+
+| Bozulan kural | Sonuç |
+|---|---|
+| "Acil buton tercihten bağımsız her zaman bildirilir" kaldırıldı | 1 test kırıldı |
+| Yükseltme sorgusundan `Durum == Acik` koşulu kaldırıldı (görülmüş olay da yükseltilir) | 1 test kırıldı |
+
+**Yapay zekânın önerdiği ama kullanmadığım:** gerçek zamanlı güncelleme için SignalR. Bu haftanın kapsamı için 60 sn'lik sayfa yenilemesi yeterli ve test edilmesi kolay; bilinen sınır olarak kaydedildi.

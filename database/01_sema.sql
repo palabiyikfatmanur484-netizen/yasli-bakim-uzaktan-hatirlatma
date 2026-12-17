@@ -623,3 +623,64 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214437_YakinPaneliVeAcilDurum'
+)
+BEGIN
+    ALTER TABLE [Olaylar] ADD [BildirimPlanlandi] bit NOT NULL DEFAULT CAST(1 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214437_YakinPaneliVeAcilDurum'
+)
+BEGIN
+    ALTER TABLE [Olaylar] ADD [YukseltmeZamani] datetime2 NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214437_YakinPaneliVeAcilDurum'
+)
+BEGIN
+    ALTER TABLE [Bildirimler] ADD [YukseltmeMi] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214437_YakinPaneliVeAcilDurum'
+)
+BEGIN
+    ALTER TABLE [Bakicilar] ADD [EnAzBildirimSeviyesi] int NOT NULL DEFAULT 3;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214437_YakinPaneliVeAcilDurum'
+)
+BEGIN
+    EXEC(N'CREATE INDEX [IX_Olay_BildirimPlanlanmamis] ON [Olaylar] ([BildirimPlanlandi]) WHERE [BildirimPlanlandi] = 0');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214437_YakinPaneliVeAcilDurum'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [Bakicilar] ADD CONSTRAINT [CK_Bakici_BildirimSeviyesi] CHECK ([EnAzBildirimSeviyesi] BETWEEN 1 AND 4)');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217214437_YakinPaneliVeAcilDurum'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261217214437_YakinPaneliVeAcilDurum', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

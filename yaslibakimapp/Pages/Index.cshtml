@@ -20,6 +20,84 @@
     <div class="alert alert-warning" role="alert">@Model.Hata</div>
 }
 
+@* Hafta 11 – yakın paneli: her yaşlı için tek bakışta durum. En çok ilgi isteyen önce. *@
+<section aria-labelledby="durum-baslik" class="mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <h2 id="durum-baslik" class="h5 mb-0 me-auto">Yaşlıların durumu</h2>
+        <div class="form-check form-switch small mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="otomatik-yenile" checked
+                   aria-describedby="yenileme-bilgi" />
+            <label class="form-check-label" for="otomatik-yenile">Otomatik yenile</label>
+        </div>
+        <span id="yenileme-bilgi" class="small text-muted" aria-live="polite">
+            Son güncelleme @Model.Simdi.ToString("HH:mm:ss"). Her @YasliBakim.Business.Kurallar.YakinPaneliKurallari.YenilemeSaniye saniyede yenilenir.
+        </span>
+    </div>
+    @if (Model.Kartlar.Count == 0)
+    {
+        <p class="text-muted mt-2">Size atanmış yaşlı yok.</p>
+    }
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 mt-1">
+        @foreach (var k in Model.Kartlar)
+        {
+            var (renk, simge) = k.Durum switch
+            {
+                YasliBakim.Business.Kurallar.KartDurumu.Acil => ("danger", "⛑"),
+                YasliBakim.Business.Kurallar.KartDurumu.Dikkat => ("warning", "⚠"),
+                YasliBakim.Business.Kurallar.KartDurumu.Izlenmeli => ("info", "●"),
+                _ => ("success", "✓"),
+            };
+            <div class="col">
+                <article class="card h-100 border-@renk yasli-karti" data-durum="@k.Durum" aria-label="@k.Yasli.Ad @k.Yasli.Soyad: @k.Durum.GorunenAd()">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h3 class="h6 card-title mb-1">
+                                <a asp-page="/Yaslilar/Detay" asp-route-id="@k.Yasli.Id">@k.Yasli.Ad @k.Yasli.Soyad</a>
+                            </h3>
+                            <span class="badge text-bg-@renk"><span aria-hidden="true">@simge</span> @k.Durum.GorunenAd()</span>
+                        </div>
+                        <ul class="list-unstyled small mb-0">
+                            <li>
+                                @if (k.AcikOlay == 0)
+                                {
+                                    <span>Açık olay yok</span>
+                                }
+                                else
+                                {
+                                    <a asp-page="/Index" asp-route-FiltreYasli="@k.Yasli.Id">@k.AcikOlay açık olay</a>
+                                    <span class="text-muted">(en yüksek: @k.EnYuksekSeviye?.GorunenAd()@(k.AcilVar ? ", ACİL" : ""))</span>
+                                }
+                            </li>
+                            <li>
+                                Son haber:
+                                @if (k.SonYasamBelirtisi is { } son)
+                                {
+                                    <time datetime="@son.ToString("s")" title="@son.ToString("dd.MM.yyyy HH:mm")">@YasliBakim.Business.Kurallar.YakinPaneliKurallari.GecenSure(son, Model.Simdi)</time>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">henüz kayıt yok</span>
+                                }
+                            </li>
+                            <li>
+                                Haftalık analiz:
+                                @if (k.SonAnaliz is { } analiz)
+                                {
+                                    <a asp-page="/Analiz/Index">@analiz.GorunenAd()</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">yok</span>
+                                }
+                            </li>
+                        </ul>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+</section>
+
 <h2 class="h5 mt-4">Açık olaylar (@Model.AcikOlaylar.Count@(Model.FiltreVar ? ", filtreli" : ""))</h2>
 
 @* GET formu: filtre adres çubuğuna yazılır, sayfa yenilenince ya da yer imiyle açılınca korunur. *@
@@ -183,5 +261,21 @@ else
         document.getElementById('tumunu-sec')?.addEventListener('change', function () {
             document.querySelectorAll('.olay-sec').forEach(k => k.checked = this.checked);
         });
+
+        // Hafta 11 – otomatik yenileme: yakın sayfayı açık bırakınca yeni olaylar kendiliğinden görünsün.
+        // Kullanıcı bir olay seçmişse, bir alana yazıyorsa ya da sekme arka plandaysa yenilenmez (yaptığı iş kaybolmasın).
+        // Tercih tarayıcıda saklanır; kapatılırsa sayfa yenilenmez.
+        (function () {
+            const anahtar = 'yaslibakim.otomatikYenile';
+            const anahtarKutu = document.getElementById('otomatik-yenile');
+            if (!anahtarKutu) return;
+            anahtarKutu.checked = localStorage.getItem(anahtar) !== 'kapali';
+            anahtarKutu.addEventListener('change', () => localStorage.setItem(anahtar, anahtarKutu.checked ? 'acik' : 'kapali'));
+            setInterval(function () {
+                const mesgul = document.querySelector('.olay-sec:checked')
+                    || (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName) && document.activeElement !== anahtarKutu);
+                if (anahtarKutu.checked && !document.hidden && !mesgul) location.reload();
+            }, @YasliBakim.Business.Kurallar.YakinPaneliKurallari.YenilemeSaniye * 1000);
+        })();
     </script>
 }

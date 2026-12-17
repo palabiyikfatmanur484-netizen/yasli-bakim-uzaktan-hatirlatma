@@ -71,6 +71,7 @@ builder.Services.AddScoped<IKimlikService, KimlikManager>();
 builder.Services.AddScoped<IBildirimService, BildirimManager>();
 builder.Services.AddScoped<IAnomaliService, AnomaliManager>();
 builder.Services.AddScoped<IAktiviteAnalizService, AktiviteAnalizManager>();
+builder.Services.AddScoped<IYakinPaneliService, YakinPaneliManager>();
 
 // Harici API entegrasyonu (Hafta 9). Ayarlar appsettings.json'dan; gizli anahtar yalnızca ortam değişkeni / user-secrets'tan.
 // AddHttpClient: HttpClient havuzlanır (her istekte yeni soket açılmaz) ve servis testte sahtesiyle değiştirilebilir.

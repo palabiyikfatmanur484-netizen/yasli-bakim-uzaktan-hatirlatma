@@ -182,6 +182,9 @@ namespace YasliBakim.DataAccess.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<int>("EnAzBildirimSeviyesi")
+                        .HasColumnType("int");
+
                     b.Property<string>("Eposta")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -209,7 +212,10 @@ namespace YasliBakim.DataAccess.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Bakici_Eposta");
 
-                    b.ToTable("Bakicilar", (string)null);
+                    b.ToTable("Bakicilar", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Bakici_BildirimSeviyesi", "[EnAzBildirimSeviyesi] BETWEEN 1 AND 4");
+                        });
                 });
 
             modelBuilder.Entity("YasliBakim.Entities.Concrete.Bildirim", b =>
@@ -251,6 +257,9 @@ namespace YasliBakim.DataAccess.Migrations
 
                     b.Property<DateTime>("SonrakiDenemeZamani")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("YukseltmeMi")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -407,6 +416,9 @@ namespace YasliBakim.DataAccess.Migrations
                     b.Property<int?>("AktiviteKaydiId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("BildirimPlanlandi")
+                        .HasColumnType("bit");
+
                     b.Property<double?>("Boylam")
                         .HasColumnType("float");
 
@@ -440,11 +452,18 @@ namespace YasliBakim.DataAccess.Migrations
                     b.Property<int>("YasliId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("YukseltmeZamani")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AktiviteKaydiId")
                         .IsUnique()
                         .HasFilter("[AktiviteKaydiId] IS NOT NULL");
+
+                    b.HasIndex("BildirimPlanlandi")
+                        .HasDatabaseName("IX_Olay_BildirimPlanlanmamis")
+                        .HasFilter("[BildirimPlanlandi] = 0");
 
                     b.HasIndex("IlgilenenBakiciId");
 

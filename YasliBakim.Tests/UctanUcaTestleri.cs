@@ -264,6 +264,42 @@ public class UctanUcaTestleri : IClassFixture<UygulamaFabrikasi>
     }
 
     [Fact]
+    public async Task Hafta11_AcilGorulmezseYukseltilir_PanelKartiVeRozetGosterir_GordumYukseltmeyiDurdurur()
+    {
+        var ayseId = YasliId("Ayşe");
+        var elifId = BakiciId("elif@ornek.test");
+
+        // 1) Ayşe acil butona basar.
+        var ayse = await GirisliAsync("ayse@ornek.test");
+        Assert.Equal(HttpStatusCode.Redirect, (await FormGonderAsync(ayse, "/Panelim", "/Panelim?handler=Acil", new())).StatusCode);
+        var acil = _fabrika.Sorgula(c => c.Olaylar.Where(o => o.YasliId == ayseId && o.Tur == OlayTuru.AcilButon && o.Durum == OlayDurumu.Acik)
+            .OrderByDescending(o => o.Id).First());
+        Assert.True(acil.BildirimPlanlandi);
+
+        // 2) Elif'in panelinde Ayşe'nin kartı "Acil", menü rozeti kırmızı.
+        var elif = await GirisliAsync("elif@ornek.test");
+        var panel = await SayfaMetniAsync(elif, "/");
+        Assert.Contains("aria-label=\"Ayşe Örnekoğlu: Acil\"", panel);
+        Assert.Contains("text-bg-danger", panel);
+
+        // 3) 6 dakika sonra kimse "Gördüm" dememiş: arka plan turu (BildirimGondericiServisi'nin işi) tüm yakınlara tekrar bildirimi planlar.
+        BildirimManager Bildirim(DateTime an, IServiceProvider sp) => new(sp.GetRequiredService<IBildirimRepository>(),
+            sp.GetRequiredService<IBakiciRepository>(), sp.GetRequiredService<IOlayRepository>(), _fabrika.Kanal, _fabrika.Konum,
+            new SabitSaat(an), Microsoft.Extensions.Logging.Abstractions.NullLogger<BildirimManager>.Instance);
+        using (var scope = _fabrika.Services.CreateScope())
+            Assert.True(await Bildirim(DateTime.Now.AddMinutes(6), scope.ServiceProvider).AcilYukseltmeleriIsleAsync() >= 1);
+        var yakinSayisi = _fabrika.Sorgula(c => c.YasliBakicilar.Count(yb => yb.YasliId == ayseId));
+        Assert.Equal(yakinSayisi, _fabrika.Sorgula(c => c.Bildirimler.Count(b => b.OlayId == acil.Id && b.YukseltmeMi)));
+
+        // 4) Elif "Gördüm" der; daha sonraki turlar bu olayı bir daha yükseltmez.
+        Assert.Equal(HttpStatusCode.Redirect, (await FormGonderAsync(elif, "/", "/?handler=Goruldu", new() { ["olayId"] = acil.Id.ToString() })).StatusCode);
+        using (var scope = _fabrika.Services.CreateScope())
+            await Bildirim(DateTime.Now.AddMinutes(30), scope.ServiceProvider).AcilYukseltmeleriIsleAsync();
+        Assert.Equal(yakinSayisi, _fabrika.Sorgula(c => c.Bildirimler.Count(b => b.OlayId == acil.Id && b.YukseltmeMi)));
+        Assert.Equal((OlayDurumu.Goruldu, (int?)elifId), _fabrika.Sorgula(c => c.Olaylar.Where(o => o.Id == acil.Id).Select(o => new { o.Durum, o.IlgilenenBakiciId }).AsEnumerable().Select(o => (o.Durum, o.IlgilenenBakiciId)).Single()));
+    }
+
+    [Fact]
     public async Task SurumSayfaAltindaGorunur()
     {
         var html = await _fabrika.IstemciOlustur().GetStringAsync("/Hesap/Giris");

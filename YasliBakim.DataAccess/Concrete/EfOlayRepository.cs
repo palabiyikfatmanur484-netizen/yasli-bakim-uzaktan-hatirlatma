@@ -37,6 +37,33 @@ public class EfOlayRepository : EfGenericRepository<Olay>, IOlayRepository
             .ToListAsync();
     }
 
+    public Task<List<Olay>> GetBildirimiPlanlanmamisAsync(int enFazla) =>
+        YakinlarlaBirlikte()
+            .Where(o => !o.BildirimPlanlandi)
+            .OrderBy(o => o.OlusmaZamani)
+            .Take(enFazla)
+            .ToListAsync();
+
+    public Task<List<Olay>> GetYukseltmeAdaylariAsync(DateTime sinir) =>
+        YakinlarlaBirlikte()
+            .Where(o => o.Tur == OlayTuru.AcilButon && o.Durum == OlayDurumu.Acik && o.YukseltmeZamani == null && o.OlusmaZamani <= sinir)
+            .OrderBy(o => o.OlusmaZamani)
+            .ToListAsync();
+
+    private IQueryable<Olay> YakinlarlaBirlikte() =>
+        _dbSet.Include(o => o.Yasli).ThenInclude(y => y.Bakicilar).ThenInclude(yb => yb.Bakici);
+
+    public async Task<List<AcikOlayOzeti>> GetAcikOlayOzetiAsync(int? bakiciId)
+    {
+        var sorgu = _dbSet.Where(o => o.Durum != OlayDurumu.Cozuldu);
+        if (bakiciId is not null)
+            sorgu = sorgu.Where(o => o.Yasli.Bakicilar.Any(yb => yb.BakiciId == bakiciId));
+        return await sorgu
+            .GroupBy(o => o.YasliId)
+            .Select(g => new AcikOlayOzeti(g.Key, g.Count(), g.Max(o => o.Seviye), g.Any(o => o.Tur == OlayTuru.AcilButon)))
+            .ToListAsync();
+    }
+
     // IX_Olay_Yasli_Zaman indeksini kullanır.
     public Task<Dictionary<int, DateTime>> GetSonOlayZamanlariAsync(OlayTuru tur) =>
         _dbSet

@@ -12,16 +12,18 @@ public class BildirimManager : IBildirimService
 {
     private readonly IBildirimRepository _repository;
     private readonly IBakiciRepository _bakiciRepository;
+    private readonly IOlayRepository _olayRepository;
     private readonly IBildirimKanali _kanal;
     private readonly IKonumServisi _konum;
     private readonly TimeProvider _saat;
     private readonly ILogger<BildirimManager> _logger;
 
-    public BildirimManager(IBildirimRepository repository, IBakiciRepository bakiciRepository, IBildirimKanali kanal,
+    public BildirimManager(IBildirimRepository repository, IBakiciRepository bakiciRepository, IOlayRepository olayRepository, IBildirimKanali kanal,
         IKonumServisi konum, TimeProvider saat, ILogger<BildirimManager> logger)
     {
         _repository = repository;
         _bakiciRepository = bakiciRepository;
+        _olayRepository = olayRepository;
         _kanal = kanal;
         _konum = konum;
         _saat = saat;
@@ -53,12 +55,58 @@ public class BildirimManager : IBildirimService
                 continue;
             }
 
-            var sonuc = await _kanal.GonderAsync(BildirimKurallari.MesajOlustur(olay, b.Bakici.BildirimKonusu!), iptal);
+            var sonuc = await _kanal.GonderAsync(BildirimKurallari.MesajOlustur(olay, b.Bakici.BildirimKonusu!, b.YukseltmeMi), iptal);
             SonucuIsle(b, sonuc);
             // Her gönderimden sonra kaydedilir: tur yarıda kesilirse gönderilmiş bildirim tekrar gönderilmez.
             await _repository.SaveAsync();
         }
         return bekleyenler.Count;
+    }
+
+    public async Task<int> OlayBildirimleriniPlanlaAsync()
+    {
+        var simdi = Simdi;
+        var olaylar = await _olayRepository.GetBildirimiPlanlanmamisAsync(BildirimKurallari.PlanlamaTurBasinaEnFazla);
+        foreach (var olay in olaylar)
+        {
+            // Olay planlanmayı beklerken çözüldüyse yakın artık rahatsız edilmez.
+            if (olay.Durum != OlayDurumu.Cozuldu)
+                foreach (var yb in olay.Yasli.Bakicilar.Where(yb => BildirimKurallari.BildirimGerekirMi(olay, yb.Bakici)))
+                    olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi });
+            olay.BildirimPlanlandi = true;
+        }
+        if (olaylar.Count > 0)
+            await _olayRepository.SaveAsync();
+        return olaylar.Count;
+    }
+
+    public async Task<int> AcilYukseltmeleriIsleAsync()
+    {
+        var simdi = Simdi;
+        var adaylar = await _olayRepository.GetYukseltmeAdaylariAsync(simdi - BildirimKurallari.AcilYukseltmeSuresi);
+        foreach (var olay in adaylar)
+        {
+            // Tekrar bildirimi tercihten bağımsız tüm yakınlara gider: ilk bildirimi gören olmadıysa başka biri görsün.
+            foreach (var yb in olay.Yasli.Bakicilar)
+                olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi, YukseltmeMi = true });
+            olay.YukseltmeZamani = simdi;
+            _logger.LogWarning("Acil olay {Id} {Dakika} dakikadır görülmedi; yakınlara tekrar bildirim planlandı.",
+                olay.Id, (int)BildirimKurallari.AcilYukseltmeSuresi.TotalMinutes);
+        }
+        if (adaylar.Count > 0)
+            await _olayRepository.SaveAsync();
+        return adaylar.Count;
+    }
+
+    public async Task<OlaySeviyesi> TercihGetirAsync(int bakiciId) => (await BakiciGetirAsync(bakiciId)).EnAzBildirimSeviyesi;
+
+    public async Task TercihGuncelleAsync(int bakiciId, OlaySeviyesi enAzSeviye)
+    {
+        if (!BildirimKurallari.TercihGecerliMi(enAzSeviye))
+            throw new ArgumentException("Geçersiz bildirim seviyesi.");
+        var bakici = await BakiciGetirAsync(bakiciId);
+        bakici.EnAzBildirimSeviyesi = enAzSeviye;
+        await _bakiciRepository.SaveAsync();
     }
 
     private void SonucuIsle(Bildirim b, GonderimSonucu sonuc)

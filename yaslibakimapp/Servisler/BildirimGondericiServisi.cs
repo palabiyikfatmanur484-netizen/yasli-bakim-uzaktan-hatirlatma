@@ -29,6 +29,9 @@ public class BildirimGondericiServisi : BackgroundService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var bildirim = scope.ServiceProvider.GetRequiredService<IBildirimService>();
+                // Sıra önemli: önce yeni olaylar için bildirim kayıtları, sonra acil yükseltmeleri, en son gönderim.
+                await bildirim.OlayBildirimleriniPlanlaAsync();
+                await bildirim.AcilYukseltmeleriIsleAsync();
                 var sayi = await bildirim.BekleyenleriGonderAsync(stoppingToken);
                 if (sayi > 0)
                     _logger.LogInformation("{Sayi} bildirim işlendi.", sayi);

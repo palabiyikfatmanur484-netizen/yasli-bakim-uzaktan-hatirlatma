@@ -28,4 +28,7 @@ public class Bildirim : BaseEntity
     public string? HariciId { get; set; }
     // Son hatanın kısa açıklaması (zaman aşımı, 403 vb.).
     public string? Hata { get; set; }
+
+    // Hafta 11: acil olay süresinde görülmediği için gönderilen tekrar (yükseltme) bildirimi.
+    public bool YukseltmeMi { get; set; }
 }

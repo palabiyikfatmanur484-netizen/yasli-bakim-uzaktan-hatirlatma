@@ -23,7 +23,7 @@
                         @* Menü yalnızca kolaylık içindir; asıl yetki kontrolü sayfalardaki [Authorize] ile sunucuda yapılır. *@
                         @if (User.IsInRole(Roller.Yonetici) || User.IsInRole(Roller.Bakici))
                         {
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Index">Genel bakış</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Index">Genel bakış <vc:acik-olay-rozeti></vc:acik-olay-rozeti></a></li>
                             <li class="nav-item"><a class="nav-link text-dark" asp-page="/Analiz/Index">Aktivite analizi</a></li>
                         }
                         @if (User.IsInRole(Roller.Bakici))

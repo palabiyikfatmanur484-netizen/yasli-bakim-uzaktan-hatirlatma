@@ -138,6 +138,8 @@ public static class OrnekVeri
         context.YasliBakicilar.AddRange(eslesmeler);
         context.Hatirlatmalar.AddRange(hatirlatmalar);
         context.AktiviteKayitlari.AddRange(aktiviteler);
+        // Örnek olaylar geçmişe ait: ilk açılışta yakınlara bildirim olarak gönderilmesin (Hafta 11 planlayıcısı atlar).
+        olaylar.ForEach(o => o.BildirimPlanlandi = true);
         context.Olaylar.AddRange(olaylar);
 
       
