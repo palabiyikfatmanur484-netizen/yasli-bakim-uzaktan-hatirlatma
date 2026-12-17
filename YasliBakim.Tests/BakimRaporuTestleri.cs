@@ -440,6 +440,30 @@ public class BakimRaporuVeriTestleri : IDisposable
         var (disa, kesildi) = await _rapor.BildirimleriDisaAktarAsync(new BildirimSorgusu(), _elif.Id);
         Assert.Equal((56, false), (disa.Count, kesildi));
     }
+
+    // Hafta 13 – hata ayıklama raporundaki hata: (sayfa − 1) × 50 int'te taşıyıp negatif OFFSET oluyordu (SQL Server'da 500).
+    [Theory]
+    [InlineData(int.MaxValue)]
+    [InlineData(int.MaxValue / RaporManager.SayfaBoyutu + 2)]   // taşmanın başladığı ilk sayfa numaralarından
+    [InlineData(int.MinValue)]
+    public async Task BildirimGecmisi_UcSayfaNumarasiTasmaz_SonVeyaIlkSayfaGosterilir(int sayfa)
+    {
+        var olay = OlayEkle(_yasli, Simdi.AddDays(-3));
+        for (var i = 0; i < 55; i++)
+            BildirimEkle(olay, _elif, Simdi.AddDays(-3).AddMinutes(i), BildirimDurumu.Gonderildi);
+
+        var s = await _rapor.BildirimGecmisiAsync(new BildirimSorgusu(), sayfa, _elif.Id);
+
+        Assert.Equal(sayfa > 0 ? (2, 5) : (1, 50), (s.Sayfa, s.Kayitlar.Count));
+    }
+
+    [Fact]
+    public async Task Depo_NegatifAtlamayiReddeder_SqlServerGibi()
+    {
+        var depo = new EfBildirimRepository(_db.Context);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => depo.GetGecmisAsync(new BildirimSorgusu(), null, -100, 50));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => depo.GetGecmisAsync(new BildirimSorgusu(), null, 0, 0));
+    }
 }
 
 /// <summary>Hafta 12 sayfaları: rapor, CSV, bildirim geçmişi (rol, sahiplik, doğrulama).</summary>

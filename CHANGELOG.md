@@ -3,6 +3,19 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 `0.x` sürümleri ilk geliştirme aşamasıdır: veri modeli ve arayüz henüz kararlı değildir.
 
+## [0.5.1] - 2026-12-17 (Hafta 13: Test ve hata ayıklama)
+
+### Düzeltildi
+- Bildirim geçmişinde çok büyük sayfa numarası (`int.MaxValue`) SQL Server'da 500 veriyordu: `(sayfa − 1) × 50` taşıp negatif OFFSET oluyordu. Testler SQLite'ta çalıştığı için görünmüyordu. Ayrıntı: [docs/HataAyiklamaRaporu.md](docs/HataAyiklamaRaporu.md).
+- Bildirim geçmişinde bitiş tarihi 31.12.9999 seçilince kullanıcı teknik bir hata mesajı görüyordu.
+- Bildirim geçmişi sayfası programlama hatalarını (ör. `ArgumentOutOfRangeException`) kullanıcıya doğrulama mesajı olarak gösteriyordu; artık yalnızca iş katmanının doğrulama hataları gösterilir.
+- Aktivite geçmişinde bitiş tarihi 01.01.0001 seçilince sayfa 500 veriyordu.
+
+### Eklendi
+- 24 test (toplam 346): uç değerler (sayfa, tarih, kimlik, dönem), beş arka plan servisinin hata dayanıklılığı, depo düzeyinde negatif atlama koruması, kullanılmayan yaşlı araması.
+- Kod kapsamı ayarları (`YasliBakim.Tests/coverlet.runsettings`): satır %98,1, dal %90,6 (migration'lar hariç).
+- Dokümanlar: [test sonuç raporu](docs/TestRaporu.md), [düzeltilen hata listesi](docs/HataListesi.md), [hata ayıklama raporu](docs/HataAyiklamaRaporu.md).
+
 ## [0.5.0] - 2026-12-17 (Hafta 12: Bakım raporu ve bildirimler)
 
 ### Eklendi
@@ -97,6 +110,7 @@ Hafta 3–8 çalışmalarının entegre edilmiş ilk çalışan sürümü.
 - Acil butona art arda basmak her seferinde yeni kritik alarm açıyordu; 5 dakika içinde açık acil olay varsa yenisi açılmaz.
 - Acil olay ve çözülme zamanı uygulama saatinden bağımsız `DateTime.Now` ile yazılıyordu.
 
+[0.5.1]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.5.1
 [0.5.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.5.0
 [0.4.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.4.0
 [0.3.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.3.0

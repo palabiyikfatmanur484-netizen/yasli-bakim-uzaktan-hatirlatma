@@ -59,7 +59,8 @@ public class GecmisModel : PageModel
 
         var bugun = DateOnly.FromDateTime(Simdi);
         Bitis ??= bugun;
-        Baslangic ??= Bitis.Value.AddDays(-6);
+        // Hafta 13 düzeltmesi: takvimin ilk haftası seçilirse "bitiş − 6 gün" taşıyordu (500); en erken tarihte durulur.
+        Baslangic ??= Bitis.Value.DayNumber >= 6 ? Bitis.Value.AddDays(-6) : DateOnly.MinValue;
         try
         {
             Ozet = await _aktiviteService.GunlukOzetAsync(Yasli.Id, Baslangic.Value, Bitis.Value);

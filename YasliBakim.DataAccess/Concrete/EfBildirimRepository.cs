@@ -24,6 +24,10 @@ public class EfBildirimRepository : EfGenericRepository<Bildirim>, IBildirimRepo
 
     public async Task<(List<Bildirim> Kayitlar, int Toplam)> GetGecmisAsync(BildirimSorgusu sorgu, IReadOnlyCollection<int>? yasliIdler, int atla, int al)
     {
+        // Hafta 13: SQL Server negatif OFFSET'i reddeder, SQLite (testler) sessizce 0 sayar. Aynı kural burada da
+        // uygulanır ki bu tür hata testte de görünsün (bkz. docs/HataAyiklamaRaporu.md).
+        ArgumentOutOfRangeException.ThrowIfNegative(atla);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(al);
         var q = _dbSet.AsQueryable();
         if (yasliIdler is not null)
             q = q.Where(b => yasliIdler.Contains(b.Olay.YasliId));

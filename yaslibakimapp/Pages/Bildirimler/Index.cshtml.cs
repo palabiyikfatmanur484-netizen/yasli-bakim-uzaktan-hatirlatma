@@ -34,8 +34,16 @@ public class IndexModel : PageModel
     public string? Hata { get; private set; }
     public int SaklamaGun => (int)BildirimKurallari.SaklamaSuresi.TotalDays;
 
+    // Bitiş günü dahil: sorguda "ertesi gün 00:00'dan önce" olur. Takvimin son günü (31.12.9999) seçilirse ertesi gün
+    // yoktur; bu "üst sınır yok" demektir (Hafta 13 düzeltmesi: eskiden AddDays(1) taşıyordu).
     private BildirimSorgusu Sorgu() => new(YasliId, Durum,
-        Baslangic?.ToDateTime(TimeOnly.MinValue), Bitis?.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        Baslangic?.ToDateTime(TimeOnly.MinValue),
+        Bitis is { } b && b < DateOnly.MaxValue ? b.AddDays(1).ToDateTime(TimeOnly.MinValue) : null);
+
+    // İş katmanı kullanıcıya gösterilecek doğrulama hatalarını düz ArgumentException ile bildirir. Türetilmiş türler
+    // (ArgumentOutOfRangeException, ArgumentNullException) programlama hatasıdır: kullanıcıya teknik mesaj gösterilmez,
+    // hata olarak günlüğe düşer (Hafta 13: geniş catch bir taşma hatasını "doğrulama mesajı" gibi gizliyordu).
+    private static bool DogrulamaHatasiMi(Exception ex) => ex.GetType() == typeof(ArgumentException);
 
     public Dictionary<string, string> Rota(int? sayfa = null) => new()
     {
@@ -58,7 +66,7 @@ public class IndexModel : PageModel
         {
             Sonuc = await _rapor.BildirimGecmisiAsync(Sorgu(), Sayfa, User.BakiciId());
         }
-        catch (ArgumentException ex)
+        catch (ArgumentException ex) when (DogrulamaHatasiMi(ex))
         {
             Hata = ex.Message;
         }
@@ -80,7 +88,7 @@ public class IndexModel : PageModel
                 Response.Headers["X-Kesildi"] = "true";   // dosya ilk N kayıtla sınırlı (sunucu belleğini korumak için)
             return File(CsvYazici.Kodla(CsvYazici.BildirimCsv(kayitlar)), "text/csv; charset=utf-8", "bildirim-gecmisi.csv");
         }
-        catch (ArgumentException)
+        catch (ArgumentException ex) when (DogrulamaHatasiMi(ex))
         {
             return BadRequest();
         }

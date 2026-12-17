@@ -22,6 +22,7 @@ Yapay zekâ (Claude) projede **danışman ve kod yardımcısı** olarak kullanı
 | 10 | Yapay zekâ bileşeni (aktivite anomali) + kural tabanlı anomali | Aşağıda | 242 test (81 yeni; sahte model + sahte HTTP), 2 mutasyon kontrolü | [YapayZekaBileseni.md](YapayZekaBileseni.md), [Anomali.md](Anomali.md) |
 | 11 | Yakın paneli ve acil durum modülü | Aşağıda | 279 test (37 yeni), 2 mutasyon kontrolü | [YakinPaneli.md](YakinPaneli.md) |
 | 12 | Bakım raporu ve bildirimler | Aşağıda | 322 test (43 yeni), 2 mutasyon kontrolü, LocalDB'de çalıştırma ve grafiklerin ekran görüntüsüyle kontrolü | [BakimRaporu.md](BakimRaporu.md) |
+| 13 | Test ve hata ayıklama | Aşağıda | 346 test (24 yeni), kapsam ölçümü, LocalDB'de hatanın yeniden üretilmesi ve düzeltmenin doğrulanması | [TestRaporu.md](TestRaporu.md), [HataAyiklamaRaporu.md](HataAyiklamaRaporu.md) |
 
 ## Hafta 8 ayrıntısı
 
@@ -179,3 +180,16 @@ Kural sinyalleri (kural düzeyi: yuksek):
 **Testte yakalanan kendi hatalarım:** test verisinde aktivite kaydına kategori yazmamışım ve 500 dakika girmişim (veritabanı kısıtları reddetti: kategori zorunlu, süre en çok 480); bir testte beklenen tepki süresini 5 gün yazmışım, doğrusu 4 gün 4 saatti. Üçü de testte düzeltildi; üretim kodu doğruydu.
 
 **LocalDB'de deneme:** migration uygulandı; `elif@ornek.test` ile 7/30/90 günlük rapor, bildirim geçmişi ve iki CSV 200 döndü, uygulama günlüğünde hata yok. Geliştirme veritabanındaki Ayşe'nin son 30 günde kendi girdiği kayıt olmadığı için rapor "hiç kayıt gelmedi" uyarısıyla uyum %0 gösterdi; bu doğru davranış. Dolu grafiklerin görünümü sentetik veriyle ayrıca kontrol edildi ([görsel](gorseller/rapor-grafikleri-ornek.png)).
+
+## Hafta 13 ayrıntısı
+
+| # | İstek / kullanım | Yapay zekânın katkısı | Benim kararım / değişikliğim | Doğrulama |
+|---|---|---|---|---|
+| 1 | Kapsam ölçümü | `coverlet` ayarı; migration'ların ölçümü bozduğu tespiti (veri erişimi %8 görünüyordu) | Migration ve üretilmiş kod hariç tutuldu; kapsam hedef değil "nereye bakılır" haritası olarak kullanıldı | Hariç tutunca veri erişimi %99,7 |
+| 2 | Uç değer listesi | Kullanıcının kontrol ettiği her sayı/tarih için iki uç önerisi; `(sayfa − 1) × 50` taşması şüphesi | 17 sayfa düzeyi uç değer testi | 3 gerçek hata (#15, #16, #18) |
+| 3 | Hata ayıklama | Testin neden geçtiği hipotezi (SQLite negatif OFFSET'i yutuyor), LocalDB'de doğrulama önerisi | Önce depoya SQL Server kuralı eklenip test kırmızıya döndürüldü, sonra düzeltildi | LocalDB günlüğünde `OFFSET may not be negative` → düzeltmeden sonra 200 |
+| 4 | Geniş `catch` | Programlama hatasının doğrulama mesajı gibi gizlendiğinin fark edilmesi | Yalnızca düz `ArgumentException` yakalanıyor; diğer 4 yer "kalan risk" olarak yazıldı | Test: büyük sayfa numarası gerçekten bildirim listesini gösteriyor |
+| 5 | Arka plan servisleri | `DispatchProxy` ile beş servis için tek genel sahte | Tur hatasında çökmeme ve günlüğe yazma test edildi | 5 servis × (başarılı, hatalı) |
+| 6 | Belgeler | Test raporu, hata listesi, hata ayıklama raporu taslakları | Listedeki her test adı ve sınır değeri koddan kontrol edildi; yanlış yazılanlar düzeltildi (uçtan uca listesinde olmayan "Hafta 9" testi, "9/10. denemede kilit" → 5 deneme, sınır değerleri) | `grep` ile test adları |
+
+**Yapay zekânın belge taslağındaki hatalar:** hata listesinde bir testin nasıl yanlış geçtiğini açıklarken gerçekte bilinmeyen bir mekanizma ("`DoesNotContain` hep doğruydu") uydurulmuştu; günlükteki asıl kayda göre düzeltildi. Hata ayıklama raporunda bir komut satırı düzenlemesi Türkçe karakterleri bozdu (UTF-8 iki kez kodlandı); düzeltildi ve dosyada bozuk karakter kalmadığı kontrol edildi.

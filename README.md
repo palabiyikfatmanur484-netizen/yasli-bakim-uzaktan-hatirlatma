@@ -2,7 +2,7 @@
 
 Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatırlatan; günlük durumlarını kaydeden ve olağan dışı bir durumda (kaçırılan ilaç, acil buton vb.) yakınlarını bilgilendiren web uygulaması.
 
-> **Durum:** Hafta 12: **`v0.5.0`, Bakım raporu ve bildirimler.** Son 7/30/90 günün göstergeleri (ilaç uyumu, ağrı, ruh hali, aktivite, olaylar, tepki süresi) önceki dönemle karşılaştırmalı; grafikler, eksik veri uyarıları, bildirim geçmişi, CSV ve yazdırma; saklama süresi temizliği. Ayrıntı: [docs/BakimRaporu.md](docs/BakimRaporu.md) · Önceki hafta: [docs/YakinPaneli.md](docs/YakinPaneli.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
+> **Durum:** Hafta 13: **`v0.5.1`, Test ve hata ayıklama.** 346 test (birim, bileşen, sayfa, uçtan uca), satır kapsamı %98,1 / dal %90,6; uç değer testleriyle bulunan 4 hata düzeltildi. Ayrıntı: [test raporu](docs/TestRaporu.md), [hata listesi](docs/HataListesi.md), [hata ayıklama raporu](docs/HataAyiklamaRaporu.md) · Önceki hafta: [docs/BakimRaporu.md](docs/BakimRaporu.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Modüller
 
@@ -39,6 +39,7 @@ Katmanlı mimari: **Sunum** (`yaslibakimapp`) → **İş** (`YasliBakim.Business
 - Harici API entegrasyonu (konum, bildirim): [docs/Entegrasyon.md](docs/Entegrasyon.md)
 - Yakın paneli ve acil durum modülü: [docs/YakinPaneli.md](docs/YakinPaneli.md)
 - Bakım raporu, grafikler, bildirim geçmişi: [docs/BakimRaporu.md](docs/BakimRaporu.md)
+- Test raporu, düzeltilen hatalar, hata ayıklama: [docs/TestRaporu.md](docs/TestRaporu.md), [docs/HataListesi.md](docs/HataListesi.md), [docs/HataAyiklamaRaporu.md](docs/HataAyiklamaRaporu.md)
 - Yapay zekâ bileşeni: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md) · Anomali: [docs/Anomali.md](docs/Anomali.md)
 - İlerleme raporu: [docs/IlerlemeRaporu.md](docs/IlerlemeRaporu.md) · Yapay zekâ kullanım günlüğü: [docs/YapayZekaGunlugu.md](docs/YapayZekaGunlugu.md)
 
@@ -76,8 +77,9 @@ Ayrıntı: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md#çalıştırma)
 `yonetici@ornek.test` (Yönetici), `selin@ornek.test` (Bakıcı), `ayse@ornek.test` (Yaşlı). Tam liste: [docs/Guvenlik.md](docs/Guvenlik.md#demo-hesapları-yalnızca-geliştirme-ortamı).
 
 ```bash
-dotnet test YasliBakim.slnx      # 322 test: birim, CRUD/kısıt, rol/sahiplik, harici API ve yapay zekâ (sahte HTTP / sahte model), sayfa ve uçtan uca senaryo
+dotnet test YasliBakim.slnx      # 346 test: birim, CRUD/kısıt, rol/sahiplik, harici API ve yapay zekâ (sahte HTTP / sahte model), sayfa ve uçtan uca senaryo
 dotnet test YasliBakim.slnx --filter UctanUcaTestleri   # yalnızca demo senaryosu
+dotnet test YasliBakim.slnx -s YasliBakim.Tests/coverlet.runsettings --collect:"XPlat Code Coverage"   # kod kapsamı
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular.sql   # örnek sorgular
 ```
 
@@ -95,6 +97,6 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular
 | 10 | Yapay zekâ bileşeni: aktivite anomali tespiti (`v0.3.0`) | ✅ |
 | 11 | İleri modül: yakın paneli ve acil durum (`v0.4.0`) | ✅ |
 | 12 | Raporlama / bildirimler: bakım raporu (`v0.5.0`) | ✅ |
-| 13 | Test ve hata ayıklama | ⏳ |
+| 13 | Test ve hata ayıklama (`v0.5.1`) | ✅ |
 | 14 | Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı | ⏳ |
 | 15 | Final entegrasyon ve savunma hazırlığı | ⏳ |

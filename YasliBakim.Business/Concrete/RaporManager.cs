@@ -10,6 +10,8 @@ public class RaporManager : IRaporService
 {
     public const int SayfaBoyutu = 50;
     public const int DisaAktarmaSiniri = 5000;
+    // (sayfa − 1) × SayfaBoyutu int'e sığmalı; daha büyük sayfa numarası zaten son sayfaya indirilir.
+    public const int EnFazlaSayfa = int.MaxValue / SayfaBoyutu;
 
     private readonly IYasliRepository _yasliRepository;
     private readonly IGenericRepository<YasliBakici> _yasliBakiciRepository;
@@ -63,7 +65,9 @@ public class RaporManager : IRaporService
     public async Task<BildirimSayfasi> BildirimGecmisiAsync(BildirimSorgusu sorgu, int sayfa, int? bakiciId)
     {
         var atanmis = await SorguYetkisiAsync(sorgu, bakiciId);
-        sayfa = Math.Max(1, sayfa);
+        // Hafta 13 düzeltmesi: eskiden yalnızca alt sınır vardı; int.MaxValue gibi bir sayfa numarasında çarpım taşıp
+        // negatif OFFSET oluyordu (SQL Server 500 veriyordu). Ayrıntı: docs/HataAyiklamaRaporu.md
+        sayfa = Math.Clamp(sayfa, 1, EnFazlaSayfa);
         var (kayitlar, toplam) = await _bildirimRepository.GetGecmisAsync(sorgu, atanmis, (sayfa - 1) * SayfaBoyutu, SayfaBoyutu);
         var sayfaSayisi = Math.Max(1, (int)Math.Ceiling(toplam / (double)SayfaBoyutu));
         if (sayfa > sayfaSayisi)

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Hafta 13 – kod kapsamı ayarları. Kullanım:
+    dotnet test YasliBakim.slnx -s YasliBakim.Tests/coverlet.runsettings (ve XPlat Code Coverage toplayıcısı; komut README ve docs/TestRaporu.md içinde)
+  EF Core migration'ları (otomatik üretilen, binlerce satır) ve derleyicinin ürettiği kod ölçüme katılmaz;
+  katılsaydı veri erişim katmanı %8 görünürdü ve sayı bir şey anlatmazdı.
+-->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <ExcludeByFile>**/Migrations/*.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+          <Exclude>[YasliBakim.Tests]*</Exclude>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
