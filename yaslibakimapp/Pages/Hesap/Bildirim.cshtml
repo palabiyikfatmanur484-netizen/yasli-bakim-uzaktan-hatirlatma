@@ -1,0 +1,48 @@
+@page
+@model yaslibakimapp.Pages.Hesap.BildirimModel
+@{
+    ViewData["Title"] = "Bildirim ayarları";
+}
+
+<h1 class="h3">Bildirim ayarları</h1>
+
+@if (Model.Mesaj is not null)
+{
+    <div class="alert alert-success" role="status">@Model.Mesaj</div>
+}
+@if (Model.Hata is not null)
+{
+    <div class="alert alert-warning" role="alert">@Model.Hata</div>
+}
+
+<p>
+    Yaşlınız acil butona bastığında telefonunuza anlık bildirim gelmesi için ücretsiz
+    <a href="https://ntfy.sh" target="_blank" rel="noopener noreferrer">ntfy</a> uygulamasını kullanabilirsiniz.
+</p>
+<ol>
+    <li>Telefonunuza <strong>ntfy</strong> uygulamasını kurun (Android / iOS).</li>
+    <li>Aşağıya <strong>tahmin edilmesi zor</strong> bir konu adı yazıp kaydedin (ör. <code>yakin-7f3k9q2m</code>). Konu adını bilen herkes bildirimleri görebilir.</li>
+    <li>Uygulamada <em>Subscribe to topic</em> ile aynı konu adına abone olun.</li>
+    <li><strong>Test bildirimi gönder</strong> ile deneyin.</li>
+</ol>
+
+<form method="post" asp-page-handler="Kaydet" class="row g-2 align-items-end mb-3" style="max-width: 40rem">
+    <div class="col">
+        <label for="Konu" class="form-label">Bildirim konusu (ntfy topic)</label>
+        <input asp-for="Konu" class="form-control" maxlength="64" pattern="[A-Za-z0-9_\-]{8,64}" autocomplete="off"
+               aria-describedby="konu-yardim" />
+        <div id="konu-yardim" class="form-text">8–64 karakter: harf, rakam, - ve _. Boş bırakırsanız harici bildirim kapanır.</div>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+    </div>
+</form>
+
+<form method="post" asp-page-handler="Test">
+    <button type="submit" class="btn btn-outline-secondary" disabled="@string.IsNullOrWhiteSpace(Model.Konu)">Test bildirimi gönder</button>
+</form>
+
+<p class="small text-muted mt-4">
+    Gizlilik: bildirimde yalnızca yaşlının adı, saat, konum ve telefon numarası bulunur; sağlık bilgisi gönderilmez.
+    Gerçek kullanımda erişim anahtarlı konu ya da kendi ntfy sunucunuz önerilir.
+</p>

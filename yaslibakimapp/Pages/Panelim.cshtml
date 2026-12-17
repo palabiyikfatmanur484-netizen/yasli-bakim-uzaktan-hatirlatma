@@ -22,8 +22,14 @@
     <div class="alert alert-warning fs-5" role="alert">@Model.Hata</div>
 }
 
-<form method="post" asp-page-handler="Acil" class="my-4">
-    <button type="submit" class="btn btn-danger btn-lg w-100 py-4 fs-3">ACİL YARDIM</button>
+@* Hafta 9: basınca önce konum istenir (en çok 5 sn). İzin verilmezse ya da alınamazsa form konumsuz gönderilir:
+   acil bildirim konum yüzünden asla gecikmez. JavaScript kapalıysa form doğrudan (konumsuz) gönderilir. *@
+<form method="post" asp-page-handler="Acil" class="my-4" id="acil-form">
+    <input type="hidden" name="enlem" id="acil-enlem" />
+    <input type="hidden" name="boylam" id="acil-boylam" />
+    <input type="hidden" name="dogruluk" id="acil-dogruluk" />
+    <button type="submit" class="btn btn-danger btn-lg w-100 py-4 fs-3" id="acil-buton">ACİL YARDIM</button>
+    <div id="acil-durum" class="fs-5 mt-2 text-center" role="status" aria-live="assertive"></div>
 </form>
 
 <h2 class="h4">Bugün</h2>
@@ -104,3 +110,30 @@
     <a class="btn btn-outline-primary btn-lg flex-fill py-3" asp-page="/Aktiviteler/Yeni">+ Yaptığım bir şeyi kaydet</a>
     <a class="btn btn-outline-secondary btn-lg flex-fill py-3" asp-page="/Aktiviteler/Gecmis">Geçmişim</a>
 </div>
+
+@section Scripts {
+    <script>
+        // Acil buton: konumu tarayıcının Geolocation API'si ile al, gizli alanlara yaz, formu gönder.
+        (function () {
+            const form = document.getElementById('acil-form');
+            let gonderildi = false;
+            form.addEventListener('submit', function (e) {
+                if (gonderildi || !navigator.geolocation) return;     // konum desteği yoksa doğrudan gönder
+                e.preventDefault();
+                document.getElementById('acil-buton').disabled = true;
+                document.getElementById('acil-durum').textContent = 'Yakınlarınıza haber veriliyor…';
+                const gonder = () => { if (!gonderildi) { gonderildi = true; form.submit(); } };
+                // İzin penceresi kapatılmazsa bile 6 sn sonra konumsuz gönderilir.
+                const yedek = setTimeout(gonder, 6000);
+                navigator.geolocation.getCurrentPosition(function (p) {
+                    clearTimeout(yedek);
+                    document.getElementById('acil-enlem').value = p.coords.latitude;
+                    document.getElementById('acil-boylam').value = p.coords.longitude;
+                    document.getElementById('acil-dogruluk').value = Math.round(p.coords.accuracy);
+                    gonder();
+                }, function () { clearTimeout(yedek); gonder(); },
+                { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 });
+            });
+        })();
+    </script>
+}

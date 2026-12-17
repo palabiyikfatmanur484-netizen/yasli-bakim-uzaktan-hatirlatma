@@ -16,6 +16,7 @@ public class YasliBakimDbContext : DbContext
     public DbSet<AktiviteKaydi> AktiviteKayitlari => Set<AktiviteKaydi>();
     public DbSet<Olay> Olaylar => Set<Olay>();
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
+    public DbSet<Bildirim> Bildirimler => Set<Bildirim>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,6 +46,7 @@ public class YasliBakimDbContext : DbContext
             e.Property(x => x.Soyad).HasMaxLength(50).IsRequired();
             e.Property(x => x.Eposta).HasMaxLength(100).IsRequired();
             e.Property(x => x.Telefon).HasMaxLength(20).IsRequired();
+            e.Property(x => x.BildirimKonusu).HasMaxLength(64);
 
             // Giriş e-posta ile yapılacak: hem arama hızı hem tekrar kaydın engellenmesi için.
             e.HasIndex(x => x.Eposta).IsUnique().HasDatabaseName("UX_Bakici_Eposta");
@@ -123,10 +125,18 @@ public class YasliBakimDbContext : DbContext
         modelBuilder.Entity<Olay>(e =>
         {
             e.ToTable("Olaylar", t =>
+            {
                 t.HasCheckConstraint("CK_Olay_CozulmeZamani",
-                    "[CozulmeZamani] IS NULL OR [CozulmeZamani] >= [OlusmaZamani]"));
+                    "[CozulmeZamani] IS NULL OR [CozulmeZamani] >= [OlusmaZamani]");
+                // Hafta 9: konum ya hiç yok ya da enlem ve boylam birlikte, geçerli aralıkta.
+                t.HasCheckConstraint("CK_Olay_Konum",
+                    "([Enlem] IS NULL AND [Boylam] IS NULL) OR " +
+                    "([Enlem] BETWEEN -90 AND 90 AND [Boylam] BETWEEN -180 AND 180)");
+            });
 
             e.Property(x => x.Aciklama).HasMaxLength(500);
+            e.Property(x => x.Adres).HasMaxLength(250);
+            e.Ignore(x => x.KonumVarMi);
             e.HasOne(x => x.Yasli).WithMany(y => y.Olaylar)
                 .HasForeignKey(x => x.YasliId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.IlgilenenBakici).WithMany(b => b.IlgilendigiOlaylar)
@@ -137,6 +147,30 @@ public class YasliBakimDbContext : DbContext
             // Yakın paneli: açık olaylar, önce en kritik olanlar.
             e.HasIndex(x => new { x.Durum, x.Seviye }).HasDatabaseName("IX_Olay_Durum_Seviye");
             e.HasIndex(x => new { x.YasliId, x.OlusmaZamani }).HasDatabaseName("IX_Olay_Yasli_Zaman");
+        });
+
+        // Hafta 9 – 1-N: Olay -> Bildirim, Bakıcı -> Bildirim (alıcı)
+        modelBuilder.Entity<Bildirim>(e =>
+        {
+            e.ToTable("Bildirimler", t =>
+            {
+                t.HasCheckConstraint("CK_Bildirim_Deneme", "[DenemeSayisi] >= 0");
+                t.HasCheckConstraint("CK_Bildirim_Gonderim", "[Durum] <> 2 OR [GonderimZamani] IS NOT NULL");
+            });
+
+            e.Property(x => x.Hata).HasMaxLength(500);
+            e.Property(x => x.HariciId).HasMaxLength(100);
+
+            // Olay silinirse (ya da yaşlı silinip olayları silinirse) bildirim kayıtları da silinir.
+            e.HasOne(x => x.Olay).WithMany(o => o.Bildirimler)
+                .HasForeignKey(x => x.OlayId).OnDelete(DeleteBehavior.Cascade);
+            // Bakıcı -> Olay (ilgilenen, SET NULL) -> Bildirim (CASCADE) yolu zaten var; SQL Server aynı tabloya ikinci
+            // bir cascade yoluna izin vermez. Bu yüzden veritabanında NO ACTION, alan NULL'a BakiciManager.SilAsync'te çekilir.
+            e.HasOne(x => x.Bakici).WithMany(b => b.AldigiBildirimler)
+                .HasForeignKey(x => x.BakiciId).OnDelete(DeleteBehavior.ClientSetNull);
+
+            // Arka plan servisinin sorgusu: bekleyen ve zamanı gelmiş bildirimler.
+            e.HasIndex(x => new { x.Durum, x.SonrakiDenemeZamani }).HasDatabaseName("IX_Bildirim_Durum_Sonraki");
         });
 
         // 1-1 (0..1): Bakici -> Kullanici, Yasli -> Kullanici

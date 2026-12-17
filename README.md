@@ -2,7 +2,7 @@
 
 Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatırlatan; günlük durumlarını kaydeden ve olağan dışı bir durumda (kaçırılan ilaç, acil buton vb.) yakınlarını bilgilendiren web uygulaması.
 
-> **Durum:** Hafta 8: **Ara sürüm `v0.1.0`**. Modüller uçtan uca entegre edildi (hatırlatma → yaşlı paneli → olay → yakın panelinde Gördüm/Çözüldü). Demo senaryosu: [docs/AraSurum.md](docs/AraSurum.md#demo-senaryosu-yaklaşık-5-dakika) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
+> **Durum:** Hafta 9: **`v0.2.0`, Harici API entegrasyonu.** Acil butonda konum (tarayıcı + OpenStreetMap Nominatim) ve yakınlara anlık bildirim (ntfy REST API, yeniden deneme, hata yönetimi). Ayrıntı: [docs/Entegrasyon.md](docs/Entegrasyon.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Modüller
 
@@ -13,7 +13,7 @@ Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatı
 | Günlük durum | Yaşlının hatırlatma onayları ve ruh hali bildirimi |
 | Anomali bildirimi | Kaçırılan hatırlatma veya olağan dışı durumda uyarı |
 | Yakın paneli | Bakıcı ve aile yakınlarının takip ekranı |
-| Acil buton | Tek tıkla yakınlara acil durum bildirimi |
+| Acil buton | Tek tıkla yakınlara acil durum bildirimi; konum ve telefona anlık bildirim (Hafta 9) |
 
 ## Teknolojiler
 
@@ -21,6 +21,7 @@ Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatı
 - ASP.NET Core Razor Pages
 - Entity Framework Core 10 (SQL Server LocalDB)
 - Bootstrap 5
+- Harici servisler: [ntfy](https://ntfy.sh) (anlık bildirim), [OpenStreetMap Nominatim](https://nominatim.org) (adres)
 
 ## Mimari
 
@@ -33,6 +34,7 @@ Katmanlı mimari: **Sunum** (`yaslibakimapp`) → **İş** (`YasliBakim.Business
 - İlaç/Aktivite Hatırlatma modülü: [docs/Hatirlatma.md](docs/Hatirlatma.md)
 - Günlük Durum ve Aktivite Kaydı modülü: [docs/GunlukDurum.md](docs/GunlukDurum.md)
 - Ara sürüm, entegrasyon, demo senaryosu: [docs/AraSurum.md](docs/AraSurum.md)
+- Harici API entegrasyonu (konum, bildirim): [docs/Entegrasyon.md](docs/Entegrasyon.md)
 - İlerleme raporu: [docs/IlerlemeRaporu.md](docs/IlerlemeRaporu.md) · Yapay zekâ kullanım günlüğü: [docs/YapayZekaGunlugu.md](docs/YapayZekaGunlugu.md)
 
 ## Kurulum ve çalıştırma
@@ -48,11 +50,20 @@ dotnet run --project yaslibakimapp
 
 Bağlantı dizesi `yaslibakimapp/appsettings.json` içindeki `DefaultConnection` alanındadır. Uygulama Development ortamında ilk açılışta veritabanını migration ile oluşturur ve sentetik örnek veriyi yükler.
 
+**Gizli ayarlar** depoda tutulmaz. İsteğe bağlı ntfy erişim anahtarı:
+
+```bash
+dotnet user-secrets set "Bildirim:Ntfy:Token" "tk_..." --project yaslibakimapp   # geliştirme
+# canlı ortamda ortam değişkeni: Bildirim__Ntfy__Token
+```
+
+Anahtar olmadan da çalışır (herkese açık ntfy konuları). Ayrıntı: [docs/Entegrasyon.md](docs/Entegrasyon.md#kimlik-doğrulama-ve-gizli-anahtar-yönetimi).
+
 **Demo hesapları** (yalnızca geliştirme ortamında oluşturulur, parola hepsinde `Demo1234`):
 `yonetici@ornek.test` (Yönetici), `selin@ornek.test` (Bakıcı), `ayse@ornek.test` (Yaşlı). Tam liste: [docs/Guvenlik.md](docs/Guvenlik.md#demo-hesapları-yalnızca-geliştirme-ortamı).
 
 ```bash
-dotnet test YasliBakim.slnx      # 126 test: birim, CRUD/kısıt, rol/sahiplik, sayfa ve uçtan uca senaryo
+dotnet test YasliBakim.slnx      # 161 test: birim, CRUD/kısıt, rol/sahiplik, harici API (sahte HTTP), sayfa ve uçtan uca senaryo
 dotnet test YasliBakim.slnx --filter UctanUcaTestleri   # yalnızca demo senaryosu
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular.sql   # örnek sorgular
 ```
@@ -67,4 +78,10 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular
 | 6 | Çekirdek Modül A: İlaç/Aktivite Hatırlatma | ✅ |
 | 7 | Günlük Durum ve Aktivite Kaydı | ✅ |
 | 8 | Vize: ara sürüm `v0.1.0`, entegrasyon, demo | ✅ |
-| 9–15 | Modüllerin geliştirilmesi | ⏳ |
+| 9 | Harici API entegrasyonu: konum / bildirim (`v0.2.0`) | ✅ |
+| 10 | Yapay zekâ bileşeni: aktivite anomali tespiti | ⏳ |
+| 11 | İleri modül: yakın paneli ve acil durum | ⏳ |
+| 12 | Raporlama / bildirimler: bakım raporu | ⏳ |
+| 13 | Test ve hata ayıklama | ⏳ |
+| 14 | Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı | ⏳ |
+| 15 | Final entegrasyon ve savunma hazırlığı | ⏳ |

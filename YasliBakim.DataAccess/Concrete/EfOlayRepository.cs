@@ -18,6 +18,7 @@ public class EfOlayRepository : EfGenericRepository<Olay>, IOlayRepository
         var sorgu = _dbSet
             .Include(o => o.Yasli)
             .Include(o => o.IlgilenenBakici)
+            .Include(o => o.Bildirimler)        // Hafta 9: panelde bildirim durumu gösterilir
             .Where(o => o.Durum != OlayDurumu.Cozuldu);
 
         if (bakiciId is not null)

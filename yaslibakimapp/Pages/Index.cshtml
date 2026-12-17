@@ -45,7 +45,28 @@ else
             <td><span class="badge @renk">@o.Seviye.GorunenAd()</span></td>
             <td>@o.Tur.GorunenAd()</td>
             <td><a asp-page="/Yaslilar/Detay" asp-route-id="@o.YasliId">@o.Yasli.Ad @o.Yasli.Soyad</a></td>
-            <td>@o.Aciklama</td>
+            <td>
+                @o.Aciklama
+                @* Hafta 9: acil olayda konum (adres ya da koordinat) ve haritada açma bağlantısı. *@
+                @if (o.Tur == OlayTuru.AcilButon)
+                {
+                    <div class="small">
+                        📍 Konum: @YasliBakim.Business.Kurallar.BildirimKurallari.KonumMetni(o)
+                        @if (o.KonumVarMi)
+                        {
+                            <a href="@YasliBakim.Business.Kurallar.BildirimKurallari.HaritaAdresi(o.Enlem!.Value, o.Boylam!.Value)"
+                               target="_blank" rel="noopener noreferrer">Haritada aç</a>
+                        }
+                    </div>
+                }
+                @if (o.Bildirimler.Count > 0)
+                {
+                    <div class="small text-muted">
+                        Bildirim:
+                        @string.Join(", ", o.Bildirimler.GroupBy(b => b.Durum).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.GorunenAd().ToLowerInvariant()}"))
+                    </div>
+                }
+            </td>
             <td>@o.Durum.GorunenAd()</td>
             <td>@(o.IlgilenenBakici is null ? "—" : $"{o.IlgilenenBakici.Ad} {o.IlgilenenBakici.Soyad}")</td>
             <td>@o.OlusmaZamani.ToString("dd.MM.yyyy HH:mm")</td>

@@ -105,6 +105,10 @@ namespace YasliBakim.DataAccess.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("BildirimKonusu")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<string>("Eposta")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -133,6 +137,63 @@ namespace YasliBakim.DataAccess.Migrations
                         .HasDatabaseName("UX_Bakici_Eposta");
 
                     b.ToTable("Bakicilar", (string)null);
+                });
+
+            modelBuilder.Entity("YasliBakim.Entities.Concrete.Bildirim", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BakiciId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DenemeSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("GonderimZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HariciId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Hata")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Kanal")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OlayId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("SonrakiDenemeZamani")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BakiciId");
+
+                    b.HasIndex("OlayId");
+
+                    b.HasIndex("Durum", "SonrakiDenemeZamani")
+                        .HasDatabaseName("IX_Bildirim_Durum_Sonraki");
+
+                    b.ToTable("Bildirimler", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Bildirim_Deneme", "[DenemeSayisi] >= 0");
+
+                            t.HasCheckConstraint("CK_Bildirim_Gonderim", "[Durum] <> 2 OR [GonderimZamani] IS NOT NULL");
+                        });
                 });
 
             modelBuilder.Entity("YasliBakim.Entities.Concrete.Hatirlatma", b =>
@@ -266,8 +327,15 @@ namespace YasliBakim.DataAccess.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("Adres")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
                     b.Property<int?>("AktiviteKaydiId")
                         .HasColumnType("int");
+
+                    b.Property<double?>("Boylam")
+                        .HasColumnType("float");
 
                     b.Property<DateTime?>("CozulmeZamani")
                         .HasColumnType("datetime2");
@@ -275,8 +343,14 @@ namespace YasliBakim.DataAccess.Migrations
                     b.Property<int>("Durum")
                         .HasColumnType("int");
 
+                    b.Property<double?>("Enlem")
+                        .HasColumnType("float");
+
                     b.Property<int?>("IlgilenenBakiciId")
                         .HasColumnType("int");
+
+                    b.Property<double?>("KonumDogrulugu")
+                        .HasColumnType("float");
 
                     b.Property<DateTime>("OlusmaZamani")
                         .HasColumnType("datetime2");
@@ -310,6 +384,8 @@ namespace YasliBakim.DataAccess.Migrations
                     b.ToTable("Olaylar", null, t =>
                         {
                             t.HasCheckConstraint("CK_Olay_CozulmeZamani", "[CozulmeZamani] IS NULL OR [CozulmeZamani] >= [OlusmaZamani]");
+
+                            t.HasCheckConstraint("CK_Olay_Konum", "([Enlem] IS NULL AND [Boylam] IS NULL) OR ([Enlem] BETWEEN -90 AND 90 AND [Boylam] BETWEEN -180 AND 180)");
                         });
                 });
 
@@ -415,6 +491,23 @@ namespace YasliBakim.DataAccess.Migrations
                     b.Navigation("Yasli");
                 });
 
+            modelBuilder.Entity("YasliBakim.Entities.Concrete.Bildirim", b =>
+                {
+                    b.HasOne("YasliBakim.Entities.Concrete.Bakici", "Bakici")
+                        .WithMany("AldigiBildirimler")
+                        .HasForeignKey("BakiciId");
+
+                    b.HasOne("YasliBakim.Entities.Concrete.Olay", "Olay")
+                        .WithMany("Bildirimler")
+                        .HasForeignKey("OlayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bakici");
+
+                    b.Navigation("Olay");
+                });
+
             modelBuilder.Entity("YasliBakim.Entities.Concrete.Hatirlatma", b =>
                 {
                     b.HasOne("YasliBakim.Entities.Concrete.Bakici", "OlusturanBakici")
@@ -496,6 +589,8 @@ namespace YasliBakim.DataAccess.Migrations
 
             modelBuilder.Entity("YasliBakim.Entities.Concrete.Bakici", b =>
                 {
+                    b.Navigation("AldigiBildirimler");
+
                     b.Navigation("IlgilendigiOlaylar");
 
                     b.Navigation("KaydettigiAktiviteler");
@@ -508,6 +603,11 @@ namespace YasliBakim.DataAccess.Migrations
             modelBuilder.Entity("YasliBakim.Entities.Concrete.Hatirlatma", b =>
                 {
                     b.Navigation("AktiviteKayitlari");
+                });
+
+            modelBuilder.Entity("YasliBakim.Entities.Concrete.Olay", b =>
+                {
+                    b.Navigation("Bildirimler");
                 });
 
             modelBuilder.Entity("YasliBakim.Entities.Concrete.Yasli", b =>

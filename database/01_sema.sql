@@ -455,3 +455,113 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    ALTER TABLE [Olaylar] ADD [Adres] nvarchar(250) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    ALTER TABLE [Olaylar] ADD [Boylam] float NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    ALTER TABLE [Olaylar] ADD [Enlem] float NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    ALTER TABLE [Olaylar] ADD [KonumDogrulugu] float NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    ALTER TABLE [Bakicilar] ADD [BildirimKonusu] nvarchar(64) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    CREATE TABLE [Bildirimler] (
+        [Id] int NOT NULL IDENTITY,
+        [OlayId] int NOT NULL,
+        [BakiciId] int NULL,
+        [Kanal] int NOT NULL,
+        [Durum] int NOT NULL,
+        [DenemeSayisi] int NOT NULL,
+        [SonrakiDenemeZamani] datetime2 NOT NULL,
+        [GonderimZamani] datetime2 NULL,
+        [HariciId] nvarchar(100) NULL,
+        [Hata] nvarchar(500) NULL,
+        [OlusturmaTarihi] datetime2 NOT NULL,
+        CONSTRAINT [PK_Bildirimler] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_Bildirim_Deneme] CHECK ([DenemeSayisi] >= 0),
+        CONSTRAINT [CK_Bildirim_Gonderim] CHECK ([Durum] <> 2 OR [GonderimZamani] IS NOT NULL),
+        CONSTRAINT [FK_Bildirimler_Bakicilar_BakiciId] FOREIGN KEY ([BakiciId]) REFERENCES [Bakicilar] ([Id]),
+        CONSTRAINT [FK_Bildirimler_Olaylar_OlayId] FOREIGN KEY ([OlayId]) REFERENCES [Olaylar] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [Olaylar] ADD CONSTRAINT [CK_Olay_Konum] CHECK (([Enlem] IS NULL AND [Boylam] IS NULL) OR ([Enlem] BETWEEN -90 AND 90 AND [Boylam] BETWEEN -180 AND 180))');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    CREATE INDEX [IX_Bildirim_Durum_Sonraki] ON [Bildirimler] ([Durum], [SonrakiDenemeZamani]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    CREATE INDEX [IX_Bildirimler_BakiciId] ON [Bildirimler] ([BakiciId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    CREATE INDEX [IX_Bildirimler_OlayId] ON [Bildirimler] ([OlayId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217210647_KonumVeBildirim'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261217210647_KonumVeBildirim', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

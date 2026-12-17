@@ -1,7 +1,9 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using YasliBakim.Business.Abstract;
+using YasliBakim.Business.Entegrasyon;
 using YasliBakim.Entities.Concrete;
 using YasliBakim.Entities.Enums;
 using yaslibakimapp.Guvenlik;
@@ -85,11 +87,21 @@ public class PanelimModel : PageModel
         return RedirectToPage();
     }
 
-    public async Task<IActionResult> OnPostAcilAsync()
+    // Hafta 9: konum alanları formdaki gizli alanlardan gelir (tarayıcı Geolocation API'si doldurur).
+    // Metin olarak alınıp InvariantCulture ile çevrilir: form değerleri sunucunun kültürüyle okunur ve Türkçe
+    // sistemde "39.92" sayısı 3992 diye okunurdu.
+    public async Task<IActionResult> OnPostAcilAsync(string? enlem, string? boylam, string? dogruluk)
     {
+        var konum = Sayi(enlem) is { } en && Sayi(boylam) is { } boy ? new KonumBilgisi(en, boy, Sayi(dogruluk)) : null;
+
         // Yaşlı kimliği formdan değil oturumdan alınır: başkası adına alarm üretilemez.
-        await _olayService.AcilButonAsync(User.YasliId()!.Value);
-        Mesaj = "Yakınlarınıza haber verildi.";
+        var olay = await _olayService.AcilButonAsync(User.YasliId()!.Value, konum: konum);
+        Mesaj = olay.KonumVarMi
+            ? "Yakınlarınıza haber verildi. Konumunuz da gönderildi."
+            : "Yakınlarınıza haber verildi. Konumunuz alınamadı; kayıtlı adresiniz iletilecek.";
         return RedirectToPage();
     }
+
+    private static double? Sayi(string? metin) =>
+        double.TryParse(metin, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && double.IsFinite(d) ? d : null;
 }

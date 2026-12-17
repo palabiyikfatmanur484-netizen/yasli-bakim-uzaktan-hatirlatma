@@ -50,10 +50,12 @@ public class BakiciManager : IBakiciService
     }
 
     // Eşleştirmeler silinir (CASCADE); oluşturduğu hatırlatma ve ilgilendiği olaylarda alan NULL olur (SET NULL).
+    // Aldığı bildirimlerin geçmişi korunur, alıcı alanı NULL olur (Hafta 9; veritabanında NO ACTION, EF yapar).
     public async Task SilAsync(int id)
     {
         var bakici = await _repository.GetByIdAsync(id)
             ?? throw new KeyNotFoundException($"Bakıcı bulunamadı (Id={id}).");
+        await _repository.AldigiBildirimleriYukleAsync(id);
         _repository.Delete(bakici);
         await _repository.SaveAsync();
     }

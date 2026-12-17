@@ -23,4 +23,15 @@ public class Olay : BaseEntity
     public DateTime OlusmaZamani { get; set; } = DateTime.Now;
     public OlayDurumu Durum { get; set; } = OlayDurumu.Acik;
     public DateTime? CozulmeZamani { get; set; }
+
+    // Hafta 9 – konum: acil butona basıldığı anda tarayıcıdan alınan konum (izin verilmezse / alınamazsa boş).
+    public double? Enlem { get; set; }
+    public double? Boylam { get; set; }
+    public double? KonumDogrulugu { get; set; }   // metre (tarayıcının bildirdiği yarıçap)
+    // Koordinatın adrese çevrilmiş hâli (harici servis, OpenStreetMap Nominatim). Servis yanıt vermezse boş kalır.
+    public string? Adres { get; set; }
+
+    public bool KonumVarMi => Enlem is not null && Boylam is not null;
+
+    public ICollection<Bildirim> Bildirimler { get; set; } = new List<Bildirim>();
 }

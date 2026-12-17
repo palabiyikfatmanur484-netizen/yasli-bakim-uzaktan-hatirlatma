@@ -1,4 +1,6 @@
 using YasliBakim.Business.Abstract;
+using YasliBakim.Business.Entegrasyon;
+using YasliBakim.Business.Kurallar;
 using YasliBakim.DataAccess.Abstract;
 using YasliBakim.Entities.Concrete;
 using YasliBakim.Entities.Enums;
@@ -28,15 +30,27 @@ public class OlayManager : IOlayService
 
     public Task<Olay?> GetirAsync(int id) => _repository.GetByIdAsync(id);
 
-    public async Task<Olay> AcilButonAsync(int yasliId, string? aciklama = null)
+    public async Task<Olay> AcilButonAsync(int yasliId, string? aciklama = null, KonumBilgisi? konum = null)
     {
+        // Acil durumda konum "olsa iyi olur" bilgisidir: geçersizse (ör. 0,0 ya da aralık dışı) atılır, alarm yine açılır.
+        if (konum is not null && !BildirimKurallari.KonumGecerliMi(konum.Enlem, konum.Boylam))
+            konum = null;
+
         var simdi = Simdi;
         var sinir = simdi - AcilTekrarSuresi;
         var acikAcil = (await _repository.GetAllAsync(o => o.YasliId == yasliId && o.Tur == OlayTuru.AcilButon
                 && o.Durum != OlayDurumu.Cozuldu && o.OlusmaZamani >= sinir))
             .MaxBy(o => o.OlusmaZamani);
         if (acikAcil is not null)
-            return acikAcil;     // yakınlar zaten uyarıldı; aynı alarm tekrar açılmaz
+        {
+            // Yakınlar zaten uyarıldı; aynı alarm tekrar açılmaz. İlk basışta konum alınamamış, ikincide alınmışsa eklenir.
+            if (konum is not null && !acikAcil.KonumVarMi)
+            {
+                KonumYaz(acikAcil, konum);
+                await _repository.SaveAsync();
+            }
+            return acikAcil;
+        }
 
         var olay = new Olay
         {
@@ -46,9 +60,24 @@ public class OlayManager : IOlayService
             Aciklama = aciklama ?? "Acil butona basıldı.",
             OlusmaZamani = simdi,
         };
+        if (konum is not null)
+            KonumYaz(olay, konum);
+
+        // Hafta 9: yaşlıya atanmış her yakın için bir bildirim "giden kutusuna" yazılır. Olayla aynı SaveChanges'ta:
+        // ya ikisi birden kaydedilir ya hiçbiri. Gönderimi arka plan servisi yapar; bu istek harici servisi beklemez.
+        foreach (var yb in await _yasliBakiciRepository.GetAllAsync(yb => yb.YasliId == yasliId))
+            olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi });
+
         await _repository.AddAsync(olay);
         await _repository.SaveAsync();
         return olay;
+    }
+
+    private static void KonumYaz(Olay olay, KonumBilgisi konum)
+    {
+        olay.Enlem = konum.Enlem;
+        olay.Boylam = konum.Boylam;
+        olay.KonumDogrulugu = konum.Dogruluk is > 0 ? konum.Dogruluk : null;
     }
 
     public async Task GorulduIsaretleAsync(int olayId, int bakiciId)

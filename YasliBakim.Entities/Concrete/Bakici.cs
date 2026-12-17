@@ -13,8 +13,13 @@ public class Bakici : BaseEntity
     public string Telefon { get; set; } = null!;
     public BakiciRolu Rol { get; set; }
 
+    // Hafta 9: ntfy uygulamasında abone olunan konu adı. Boşsa yakına harici bildirim gönderilmez.
+    // Konu adı tahmin edilemez olmalı (bilen herkes abone olabilir); bu yüzden kullanıcı kendisi belirler.
+    public string? BildirimKonusu { get; set; }
+
     public ICollection<YasliBakici> Yaslilar { get; set; } = new List<YasliBakici>();
     public ICollection<Hatirlatma> OlusturduguHatirlatmalar { get; set; } = new List<Hatirlatma>();
     public ICollection<Olay> IlgilendigiOlaylar { get; set; } = new List<Olay>();
     public ICollection<AktiviteKaydi> KaydettigiAktiviteler { get; set; } = new List<AktiviteKaydi>();
+    public ICollection<Bildirim> AldigiBildirimler { get; set; } = new List<Bildirim>();
 }

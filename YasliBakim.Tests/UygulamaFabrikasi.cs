@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using YasliBakim.Business.Entegrasyon;
 using YasliBakim.Business.Guvenlik;
 using YasliBakim.DataAccess.Context;
 using YasliBakim.DataAccess.Seed;
@@ -22,6 +23,9 @@ public class UygulamaFabrikasi : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _baglanti = new("DataSource=:memory:");
 
+    public SahteBildirimKanali Kanal { get; } = new();
+    public SahteKonumServisi Konum { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         _baglanti.Open();
@@ -35,9 +39,15 @@ public class UygulamaFabrikasi : WebApplicationFactory<Program>
             services.RemoveAll<IParolaHasher>();
             services.AddSingleton<IParolaHasher>(new Pbkdf2ParolaHasher(iterasyon: 1_000));
 
-            // Dakikalık arka plan servisi testlerde çalışmaz (aynı bellek veritabanına paralel yazmasın).
-            var arkaPlan = services.Single(d => d.ImplementationType == typeof(yaslibakimapp.Servisler.KacirilanHatirlatmaServisi));
-            services.Remove(arkaPlan);
+            // Arka plan servisleri testlerde çalışmaz (aynı bellek veritabanına paralel yazmasın, sonuç saate bağlı olmasın).
+            foreach (var tip in new[] { typeof(yaslibakimapp.Servisler.KacirilanHatirlatmaServisi), typeof(yaslibakimapp.Servisler.BildirimGondericiServisi) })
+                services.Remove(services.Single(d => d.ImplementationType == tip));
+
+            // Harici servisler (ntfy, Nominatim) testte sahteleriyle değişir: testler internete çıkmaz.
+            services.RemoveAll<IBildirimKanali>();
+            services.AddSingleton<IBildirimKanali>(Kanal);
+            services.RemoveAll<IKonumServisi>();
+            services.AddSingleton<IKonumServisi>(Konum);
         });
     }
 

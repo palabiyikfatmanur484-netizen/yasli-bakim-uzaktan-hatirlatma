@@ -18,6 +18,7 @@ Yapay zekâ (Claude) projede **danışman ve kod yardımcısı** olarak kullanı
 | 6 | Hatırlatma | Tekrar modelleme (kural mı, satır mı), ay sonu kenar durumu, onay penceresi kuralları, overposting ve sahiplik örnekleri, `TimeProvider` ile test edilebilir saat | 34 yeni test, LocalDB'de çalıştırma | [Hatirlatma.md](Hatirlatma.md#yapay-zekâ-kullanımı) |
 | 7 | Günlük durum ve aktivite | Tek tablo / ayrı tablo karşılaştırması, CHECK örnekleri, geriye dönük giriş ve silme kurallarının gerekçesi, erişilebilirlik önerileri, sayfa testlerindeki HTML kodlama sorunu | 41 yeni test, LocalDB'de çalıştırma | [GunlukDurum.md](GunlukDurum.md#yapay-zekâ-kullanımı) |
 | 8 | Entegrasyon ve ara sürüm | Aşağıda | 126 test + LocalDB'de demo akışı | [AraSurum.md](AraSurum.md) |
+| 9 | Harici API (konum, bildirim) | Aşağıda | 161 test (sahte HTTP işleyiciyle), LocalDB + gerçek Nominatim ile canlı deneme | [Entegrasyon.md](Entegrasyon.md) |
 
 ## Hafta 8 ayrıntısı
 
@@ -34,3 +35,18 @@ Yapay zekâ (Claude) projede **danışman ve kod yardımcısı** olarak kullanı
 **Yapay zekânın yaptığı ve düzeltilen hata:** yazdığı bir test, yanlış soyadı ("Ayşe Yılmaz") kontrol ettiği için her durumda geçiyordu. Yani hiçbir şeyi doğrulamıyordu. Ayşe'nin gerçek soyadı (Örnekoğlu) ile düzeltildi ve kontrolün anlamlı olduğunu göstermek için atanmış bakıcının bu adı **gördüğü** de eklendi. Ders: geçen bir test her zaman doğru test değildir; testin kırılabildiğini de görmek gerekir.
 
 **Açıklama:** AI'nın önerdiği kodun satır satır açıklaması [AraSurum.md → Soru 4](AraSurum.md#sözlü-sınav-soruları)'te.
+
+## Hafta 9 ayrıntısı
+
+| # | İstek / kullanım | Yapay zekânın katkısı | Benim kararım / değişikliğim | Doğrulama |
+|---|---|---|---|---|
+| 1 | Hangi bildirim servisi? | SMS (ücretli, hesap doğrulaması), e-posta (SMTP, yavaş), ntfy (ücretsiz, anahtarsız deneme, Bearer token desteği) karşılaştırması | ntfy seçildi; kanal arayüzle (`IBildirimKanali`) soyutlandı | — |
+| 2 | API dokümantasyonu çözümleme | ntfy JSON yayınlama biçimi, hata gövdesi (`code`, `http`, `error`), `Retry-After`; Nominatim `reverse` parametreleri ve kullanım politikası (User-Agent, 1 istek/sn) | Türkçe başlık HTTP başlığında bozulacağı için JSON gövde | `EntegrasyonTestleri` (13) |
+| 3 | Hata yönetimi | Geçici/kalıcı hata sınıflandırması, katlanarak artan bekleme, giden kutusu (outbox) önerisi | En fazla 3 deneme; acil istek harici servisi beklemez | `BildirimTestleri` (17) |
+| 4 | Gizli anahtar | `user-secrets` ve ortam değişkeni (`__` ayracı) | Anahtar `appsettings.json`'a hiç yazılmadı | `git grep Token` yalnızca kod/doküman |
+| 5 | Konum | Geolocation API zaman aşımı, izin reddi, `0,0` hatası | Alarm konumu asla beklemez; konum yoksa kayıtlı adres | 3 sayfa + 5 servis testi |
+| 6 | Kültür hatası | Türkçe sistemde form sayılarının virgülle okunacağı uyarısı | Konum metin alınıp `InvariantCulture` ile çevriliyor | `AcilButon_KonumlaKaydedilir...`, `HaritaAdresi_TurkceKulturdeDeNoktaKullanir` |
+
+**API çağrılarını kendim test ettim:** testler sahte HTTP işleyiciyle (internete çıkmadan) her yanıt türünü deniyor. Ayrıca uygulama LocalDB'de çalıştırıldı ve gerçek Nominatim çağrısı yapıldı (Kızılay koordinatı → "Gazi Mustafa Kemal Bulvarı, Kızılay Mahallesi, Çankaya, Ankara…").
+
+**Canlı denemede bulunan hata:** adres yalnızca bildirim gönderilmeden hemen önce soruluyordu. Hiçbir yakının konusu tanımlı değilken panelde adres de çıkmıyordu. Adres sorgusu konu kontrolünden önceye alındı ve bunun için test eklendi (`HicbirYakinaGonderilmese_DeAdresBulunur`).

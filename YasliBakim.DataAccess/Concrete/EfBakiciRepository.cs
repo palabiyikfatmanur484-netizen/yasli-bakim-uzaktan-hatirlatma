@@ -21,4 +21,7 @@ public class EfBakiciRepository : EfGenericRepository<Bakici>, IBakiciRepository
             .OrderBy(y => y.Soyad).ThenBy(y => y.Ad)
             .AsNoTracking()
             .ToListAsync();
+
+    public Task AldigiBildirimleriYukleAsync(int bakiciId) =>
+        _context.Bildirimler.Where(b => b.BakiciId == bakiciId).LoadAsync();
 }

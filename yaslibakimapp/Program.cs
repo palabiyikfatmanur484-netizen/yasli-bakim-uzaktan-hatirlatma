@@ -8,6 +8,8 @@ using YasliBakim.DataAccess.Abstract;
 using YasliBakim.DataAccess.Concrete;
 using YasliBakim.DataAccess.Context;
 using YasliBakim.DataAccess.Seed;
+using YasliBakim.Business.Entegrasyon;
+using yaslibakimapp.Entegrasyon;
 using yaslibakimapp.Guvenlik;
 using yaslibakimapp.Servisler;
 
@@ -52,6 +54,7 @@ builder.Services.AddScoped<IHatirlatmaRepository, EfHatirlatmaRepository>();
 builder.Services.AddScoped<IAktiviteKaydiRepository, EfAktiviteKaydiRepository>();
 builder.Services.AddScoped<IOlayRepository, EfOlayRepository>();
 builder.Services.AddScoped<IKullaniciRepository, EfKullaniciRepository>();
+builder.Services.AddScoped<IBildirimRepository, EfBildirimRepository>();
 
 // İş katmanı
 builder.Services.AddSingleton(TimeProvider.System);
@@ -63,9 +66,18 @@ builder.Services.AddScoped<IHatirlatmaService, HatirlatmaManager>();
 builder.Services.AddScoped<IAktiviteService, AktiviteManager>();
 builder.Services.AddScoped<IOlayService, OlayManager>();
 builder.Services.AddScoped<IKimlikService, KimlikManager>();
+builder.Services.AddScoped<IBildirimService, BildirimManager>();
 
-// Arka plan: her dakika kaçırılan hatırlatmaları işaretler.
+// Harici API entegrasyonu (Hafta 9). Ayarlar appsettings.json'dan; gizli anahtar yalnızca ortam değişkeni / user-secrets'tan.
+// AddHttpClient: HttpClient havuzlanır (her istekte yeni soket açılmaz) ve servis testte sahtesiyle değiştirilebilir.
+builder.Services.Configure<NtfyAyarlari>(builder.Configuration.GetSection(NtfyAyarlari.Bolum));
+builder.Services.Configure<NominatimAyarlari>(builder.Configuration.GetSection(NominatimAyarlari.Bolum));
+builder.Services.AddHttpClient<IBildirimKanali, NtfyBildirimKanali>();
+builder.Services.AddHttpClient<IKonumServisi, NominatimKonumServisi>();
+
+// Arka plan: her dakika kaçırılan hatırlatmaları işaretler; 10 saniyede bir bekleyen bildirimleri gönderir.
 builder.Services.AddHostedService<KacirilanHatirlatmaServisi>();
+builder.Services.AddHostedService<BildirimGondericiServisi>();
 
 var app = builder.Build();
 
