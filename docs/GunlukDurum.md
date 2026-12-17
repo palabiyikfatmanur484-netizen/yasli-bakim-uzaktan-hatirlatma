@@ -130,7 +130,7 @@ Hafta 4'teki tabloyu ve indeksi genişlettim. Hafta 5'teki roller ve `YasliErisi
 ## Bilinen sınırlar
 
 - "Günde bir durum" kuralı serviste uygulanıyor, veritabanında UNIQUE indeks yok. Bunun için ayrı bir tarih sütunu gerekirdi. Aynı saniyede iki bildirim gelme olasılığı düşük; ileride tarih sütunu eklenebilir.
-- Uzun süre hiç durum bildirmeme (sessizlik) uyarısı henüz yok; anomali modülünde ele alınacak.
+- ~~Uzun süre hiç durum bildirmeme (sessizlik) uyarısı henüz yok.~~ Hafta 10'da eklendi: [Anomali.md](Anomali.md#1-uzun-sessizlik).
 - Aktivite düzenlenemiyor; yanlış giriş silinip yeniden giriliyor.
 
 ## Yapay zekâ kullanımı

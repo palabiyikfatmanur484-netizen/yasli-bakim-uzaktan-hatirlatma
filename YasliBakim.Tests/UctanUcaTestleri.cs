@@ -1,4 +1,8 @@
+using YasliBakim.Entities.Concrete;
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using YasliBakim.Business.Concrete;
+using YasliBakim.DataAccess.Abstract;
 using YasliBakim.DataAccess.Seed;
 using YasliBakim.Entities.Enums;
 
@@ -161,6 +165,102 @@ public class UctanUcaTestleri : IClassFixture<UygulamaFabrikasi>
         var tekrar = await FormGonderAsync(elif, "/", "/?handler=Cozuldu", new() { ["olayId"] = olayId.ToString() });
         Assert.Equal(HttpStatusCode.Redirect, tekrar.StatusCode);
         Assert.Contains("zaten çözüldü", await SayfaMetniAsync(elif, "/"));
+    }
+
+    [Fact]
+    public async Task Hafta10_SessizlikKontroluOlayAcar_BakiciFiltreleyipTopluKapatir()
+    {
+        var hasanId = YasliId("Hasan");
+
+        // 1) Arka plan kontrolü (SessizlikKontrolServisi'nin her turda yaptığı iş), örnek verinin 3 gün sonrasında sabah 10:00'da.
+        //    Saat sabitlenir: sonuç testin çalıştığı saate (gece/gündüz) bağlı olmasın.
+        using (var scope = _fabrika.Services.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            var anomali = new AnomaliManager(sp.GetRequiredService<IKullaniciRepository>(), sp.GetRequiredService<IAktiviteKaydiRepository>(),
+                sp.GetRequiredService<IOlayRepository>(), new SabitSaat(DateTime.Today.AddDays(3).AddHours(10)));
+            Assert.True(await anomali.SessizlikleriIsleAsync() > 0);
+            Assert.Equal(0, await anomali.SessizlikleriIsleAsync());         // aynı sessizlik için ikinci olay yok
+        }
+        var hasanSessizlik = _fabrika.Sorgula(c => c.Olaylar.Single(o => o.YasliId == hasanId && o.Tur == OlayTuru.Sessizlik));
+        Assert.Equal(OlaySeviyesi.Yuksek, hasanSessizlik.Seviye);
+
+        // 2) Murat genel bakışta yalnızca sessizlik olaylarını filtreler; yalnızca kendi yaşlılarınınkini görür.
+        var murat = await GirisliAsync("murat@ornek.test");
+        var filtreli = await SayfaMetniAsync(murat, "/?FiltreTur=Sessizlik");
+        Assert.Contains("saattir yaşlıdan haber yok", filtreli);
+        Assert.DoesNotContain("Ayşe Örnekoğlu", filtreli);
+        var muratinkiler = _fabrika.Sorgula(c => c.Olaylar
+            .Where(o => o.Tur == OlayTuru.Sessizlik && o.Durum != OlayDurumu.Cozuldu
+                        && o.Yasli.Bakicilar.Any(yb => yb.Bakici.Eposta == "murat@ornek.test"))
+            .Select(o => o.Id).ToList());
+        Assert.Contains(hasanSessizlik.Id, muratinkiler);
+
+        // 3) Listedekilerin hepsini seçip tek seferde kapatır; aynı filtreye geri döner.
+        var alanlar = muratinkiler.Select(id => new KeyValuePair<string, string>("olayIdler", id.ToString())).ToList();
+        alanlar.Add(new("__RequestVerificationToken", await UygulamaFabrikasi.TokenAlAsync(murat, "/?FiltreTur=Sessizlik")));
+        var yanit = await murat.PostAsync("/?handler=TopluCoz&FiltreTur=Sessizlik", new FormUrlEncodedContent(alanlar));
+        Assert.Equal(HttpStatusCode.Redirect, yanit.StatusCode);
+
+        var sonra = await SayfaMetniAsync(murat, yanit.Headers.Location!.OriginalString);
+        Assert.Contains($"{muratinkiler.Count} olay çözüldü", sonra);
+        Assert.Contains("Filtreye uyan açık olay yok.", sonra);
+        Assert.Equal(OlayDurumu.Cozuldu, _fabrika.Sorgula(c => c.Olaylar.Single(o => o.Id == hasanSessizlik.Id).Durum));
+    }
+
+    [Fact]
+    public async Task Hafta10_YapayZekaAnaliziOruntuOlayiAcar_BakiciGerekceyiGorur()
+    {
+        var hasanId = YasliId("Hasan");
+        // 1) Hasan'ın son iki haftası: önceki hafta iyi, son hafta ağrı ve ruh hali kötüleşmiş, hareket azalmış.
+        _fabrika.Sorgula(c =>
+        {
+            var simdi = DateTime.Now;
+            for (var g = 1; g <= 14; g++)
+            {
+                var zaman = simdi.AddDays(-g).AddHours(1);
+                var kotu = g <= 7;
+                c.AktiviteKayitlari.Add(new AktiviteKaydi { YasliId = hasanId, Tur = AktiviteTuru.GunlukDurum, KayitZamani = zaman,
+                    RuhHali = kotu ? RuhHali.CokKotu : RuhHali.Iyi, AgriSeviyesi = kotu ? 8 : 1 });
+                c.AktiviteKayitlari.Add(new AktiviteKaydi { YasliId = hasanId, Tur = AktiviteTuru.Aktivite, KayitZamani = zaman.AddMinutes(5),
+                    Kategori = AktiviteKategorisi.Yuruyus, SureDakika = kotu ? 5 : 60 });
+            }
+            return c.SaveChanges();
+        });
+
+        // 2) Model (sahte) geçerli bir JSON kararı döner; gerçek API çağrılmaz.
+        var yz = _fabrika.YapayZeka;
+        yz.Etkin = true;
+        yz.Yanit = _ => YasliBakim.Business.YapayZeka.YapayZekaYaniti.Tamam("""
+            {"anomali_var":true,"duzey":"yuksek","gerekceler":[{"alan":"agri","aciklama":"Ağrı ortalaması 1'den 8'e çıktı."},
+             {"alan":"aktivite","aciklama":"Yürüyüş haftalık 420 dakikadan 35 dakikaya düştü."}],"oneri":"Bugün arayıp ağrısını sorun; gerekirse doktora götürün."}
+            """, "sahte-model");
+        try
+        {
+            // 3) Murat analiz sayfasından "Şimdi analiz et" der.
+            var murat = await GirisliAsync("murat@ornek.test");
+            var yanit = await FormGonderAsync(murat, "/Analiz", $"/Analiz?handler=Analiz&yasliId={hasanId}", new());
+            Assert.Equal(HttpStatusCode.Redirect, yanit.StatusCode);
+
+            // Modele kişisel veri gitmedi.
+            var istem = yz.Istekler.Last();
+            Assert.DoesNotContain("Hasan", istem.Sistem + istem.Kullanici);
+            Assert.DoesNotContain("Alzheimer", istem.Kullanici);
+
+            // 4) Sayfada sonuç, kaynak, gerekçe ve öneri görünür; genel bakışta örüntü olayı açılmıştır.
+            var sayfa = await SayfaMetniAsync(murat, "/Analiz");
+            Assert.Contains("Yapay zekâ + kural", sayfa);
+            Assert.Contains("Ağrı ortalaması 1'den 8'e çıktı.", sayfa);
+            Assert.Contains("Bugün arayıp ağrısını sorun", sayfa);
+
+            var olay = _fabrika.Sorgula(c => c.Olaylar.Single(o => o.YasliId == hasanId && o.Tur == OlayTuru.AktiviteOruntusu));
+            Assert.True(olay.Seviye >= OlaySeviyesi.Orta);
+            Assert.Contains("Yapay zekâ + kural", await SayfaMetniAsync(murat, "/?FiltreTur=AktiviteOruntusu"));
+        }
+        finally
+        {
+            yz.Etkin = false;
+        }
     }
 
     [Fact]

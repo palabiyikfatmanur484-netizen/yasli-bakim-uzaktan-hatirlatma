@@ -16,4 +16,8 @@ public interface IAktiviteKaydiRepository : IGenericRepository<AktiviteKaydi>
 
     // Bir yaşlının planlanan zamanı [baslangic, bitis) aralığındaki tüm hatırlatma onayları (uyum özeti için).
     Task<List<AktiviteKaydi>> GetYaslininOnaylariAsync(int yasliId, DateTime baslangic, DateTime bitis);
+
+    // Her yaşlının son "yaşam belirtisi" zamanı (en yeni KayitZamani). Sistemin yazdığı "Kaçırıldı" onayları sayılmaz.
+    // Hiç kaydı olmayan yaşlı sözlükte yer almaz.
+    Task<Dictionary<int, DateTime>> GetSonYasamBelirtileriAsync(IReadOnlyCollection<int> yasliIdler);
 }

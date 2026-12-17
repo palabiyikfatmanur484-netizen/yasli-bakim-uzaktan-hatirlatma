@@ -565,3 +565,61 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217213207_AktiviteAnalizi'
+)
+BEGIN
+    CREATE TABLE [AktiviteAnalizleri] (
+        [Id] int NOT NULL IDENTITY,
+        [YasliId] int NOT NULL,
+        [AnalizZamani] datetime2 NOT NULL,
+        [DonemBaslangic] datetime2 NOT NULL,
+        [DonemBitis] datetime2 NOT NULL,
+        [KuralDuzeyi] int NOT NULL,
+        [YapayZekaDuzeyi] int NULL,
+        [SonucDuzeyi] int NOT NULL,
+        [Kaynak] int NOT NULL,
+        [Gerekceler] nvarchar(2000) NULL,
+        [Oneri] nvarchar(500) NULL,
+        [OzetJson] nvarchar(2000) NOT NULL,
+        [YapayZekaYaniti] nvarchar(4000) NULL,
+        [Hata] nvarchar(500) NULL,
+        [Model] nvarchar(64) NULL,
+        [OlayId] int NULL,
+        [OlusturmaTarihi] datetime2 NOT NULL,
+        CONSTRAINT [PK_AktiviteAnalizleri] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_AktiviteAnalizleri_Olaylar_OlayId] FOREIGN KEY ([OlayId]) REFERENCES [Olaylar] ([Id]),
+        CONSTRAINT [FK_AktiviteAnalizleri_Yaslilar_YasliId] FOREIGN KEY ([YasliId]) REFERENCES [Yaslilar] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217213207_AktiviteAnalizi'
+)
+BEGIN
+    CREATE INDEX [IX_AktiviteAnalizi_Yasli_Zaman] ON [AktiviteAnalizleri] ([YasliId], [AnalizZamani]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217213207_AktiviteAnalizi'
+)
+BEGIN
+    CREATE INDEX [IX_AktiviteAnalizleri_OlayId] ON [AktiviteAnalizleri] ([OlayId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217213207_AktiviteAnalizi'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261217213207_AktiviteAnalizi', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

@@ -2,7 +2,7 @@
 
 Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatırlatan; günlük durumlarını kaydeden ve olağan dışı bir durumda (kaçırılan ilaç, acil buton vb.) yakınlarını bilgilendiren web uygulaması.
 
-> **Durum:** Hafta 9: **`v0.2.0`, Harici API entegrasyonu.** Acil butonda konum (tarayıcı + OpenStreetMap Nominatim) ve yakınlara anlık bildirim (ntfy REST API, yeniden deneme, hata yönetimi). Ayrıntı: [docs/Entegrasyon.md](docs/Entegrasyon.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
+> **Durum:** Hafta 10: **`v0.3.0`, Yapay zekâ bileşeni.** Aktivite anomali tespiti: son 7 gün önceki 7 günle karşılaştırılır, Claude API kararı doğrulanır ve kuralla birleştirilir; ayrıca uzun sessizlik uyarısı, seviye yükseltme, olay filtresi ve toplu kapatma. Ayrıntı: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md), [docs/Anomali.md](docs/Anomali.md) · Önceki hafta: [docs/Entegrasyon.md](docs/Entegrasyon.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Modüller
 
@@ -11,7 +11,8 @@ Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatı
 | Yaşlı profili | Kişisel bilgiler, kronik hastalıklar, acil durum notu |
 | Hatırlatma | İlaç / randevu / su içme vb. zamanlanmış hatırlatmalar |
 | Günlük durum | Yaşlının hatırlatma onayları ve ruh hali bildirimi |
-| Anomali bildirimi | Kaçırılan hatırlatma veya olağan dışı durumda uyarı |
+| Anomali bildirimi | Kaçırılan hatırlatma, kötü gün, uzun sessizlik, art arda kaçırılan doz (Hafta 10) |
+| Aktivite analizi (yapay zekâ) | Haftalık örüntü değişikliği: kural + Claude API, çıktı doğrulama, kurala yedekleme (Hafta 10) |
 | Yakın paneli | Bakıcı ve aile yakınlarının takip ekranı |
 | Acil buton | Tek tıkla yakınlara acil durum bildirimi; konum ve telefona anlık bildirim (Hafta 9) |
 
@@ -59,11 +60,19 @@ dotnet user-secrets set "Bildirim:Ntfy:Token" "tk_..." --project yaslibakimapp  
 
 Anahtar olmadan da çalışır (herkese açık ntfy konuları). Ayrıntı: [docs/Entegrasyon.md](docs/Entegrasyon.md#kimlik-doğrulama-ve-gizli-anahtar-yönetimi).
 
+Yapay zekâ bileşeni için Claude API anahtarı (yoksa analiz yalnızca kuralla yapılır):
+
+```bash
+dotnet user-secrets set "YapayZeka:ApiKey" "<anahtar>" --project yaslibakimapp   # ya da ortam değişkeni ANTHROPIC_API_KEY
+```
+
+Ayrıntı: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md#çalıştırma).
+
 **Demo hesapları** (yalnızca geliştirme ortamında oluşturulur, parola hepsinde `Demo1234`):
 `yonetici@ornek.test` (Yönetici), `selin@ornek.test` (Bakıcı), `ayse@ornek.test` (Yaşlı). Tam liste: [docs/Guvenlik.md](docs/Guvenlik.md#demo-hesapları-yalnızca-geliştirme-ortamı).
 
 ```bash
-dotnet test YasliBakim.slnx      # 161 test: birim, CRUD/kısıt, rol/sahiplik, harici API (sahte HTTP), sayfa ve uçtan uca senaryo
+dotnet test YasliBakim.slnx      # 242 test: birim, CRUD/kısıt, rol/sahiplik, harici API ve yapay zekâ (sahte HTTP / sahte model), sayfa ve uçtan uca senaryo
 dotnet test YasliBakim.slnx --filter UctanUcaTestleri   # yalnızca demo senaryosu
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular.sql   # örnek sorgular
 ```
@@ -79,7 +88,7 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular
 | 7 | Günlük Durum ve Aktivite Kaydı | ✅ |
 | 8 | Vize: ara sürüm `v0.1.0`, entegrasyon, demo | ✅ |
 | 9 | Harici API entegrasyonu: konum / bildirim (`v0.2.0`) | ✅ |
-| 10 | Yapay zekâ bileşeni: aktivite anomali tespiti | ⏳ |
+| 10 | Yapay zekâ bileşeni: aktivite anomali tespiti (`v0.3.0`) | ✅ |
 | 11 | İleri modül: yakın paneli ve acil durum | ⏳ |
 | 12 | Raporlama / bildirimler: bakım raporu | ⏳ |
 | 13 | Test ve hata ayıklama | ⏳ |

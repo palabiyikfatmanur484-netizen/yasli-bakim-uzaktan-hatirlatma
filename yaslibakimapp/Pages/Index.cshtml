@@ -20,17 +20,59 @@
     <div class="alert alert-warning" role="alert">@Model.Hata</div>
 }
 
-<h2 class="h5 mt-4">Açık olaylar (@Model.AcikOlaylar.Count)</h2>
+<h2 class="h5 mt-4">Açık olaylar (@Model.AcikOlaylar.Count@(Model.FiltreVar ? ", filtreli" : ""))</h2>
+
+@* GET formu: filtre adres çubuğuna yazılır, sayfa yenilenince ya da yer imiyle açılınca korunur. *@
+<form method="get" class="row g-2 align-items-end mb-3" aria-label="Olay filtresi">
+    <div class="col-sm-4 col-lg-3">
+        <label for="FiltreYasli" class="form-label small mb-1">Yaşlı</label>
+        <select id="FiltreYasli" name="FiltreYasli" class="form-select form-select-sm">
+            <option value="">Tümü</option>
+            @foreach (var (y, _) in Model.Yaslilar)
+            {
+                <option value="@y.Id" selected="@(Model.FiltreYasli == y.Id)">@y.Ad @y.Soyad</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-3 col-lg-3">
+        <label for="FiltreTur" class="form-label small mb-1">Tür</label>
+        <select id="FiltreTur" name="FiltreTur" class="form-select form-select-sm">
+            <option value="">Tümü</option>
+            @foreach (var t in Enum.GetValues<OlayTuru>())
+            {
+                <option value="@t" selected="@(Model.FiltreTur == t)">@t.GorunenAd()</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-3 col-lg-2">
+        <label for="FiltreSeviye" class="form-label small mb-1">En az seviye</label>
+        <select id="FiltreSeviye" name="FiltreSeviye" class="form-select form-select-sm">
+            <option value="">Tümü</option>
+            @foreach (var s in Enum.GetValues<OlaySeviyesi>())
+            {
+                <option value="@s" selected="@(Model.FiltreSeviye == s)">@s.GorunenAd()</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-primary">Filtrele</button>
+        @if (Model.FiltreVar)
+        {
+            <a asp-page="/Index" class="btn btn-sm btn-outline-secondary">Temizle</a>
+        }
+    </div>
+</form>
+
 @if (Model.AcikOlaylar.Count == 0)
 {
-    <p class="text-muted">Açık olay yok.</p>
+    <p class="text-muted">@(Model.FiltreVar ? "Filtreye uyan açık olay yok." : "Açık olay yok.")</p>
 }
 else
 {
 <div class="table-responsive">
 <table class="table table-sm align-middle">
     <caption class="visually-hidden">Henüz çözülmemiş olaylar; önce en yüksek seviye</caption>
-    <thead><tr><th scope="col">Seviye</th><th scope="col">Tür</th><th scope="col">Yaşlı</th><th scope="col">Açıklama</th><th scope="col">Durum</th><th scope="col">İlgilenen</th><th scope="col">Zaman</th>@if (Model.OlayIsaretleyebilir){<th scope="col"><span class="visually-hidden">İşlem</span></th>}</tr></thead>
+    <thead><tr>@if (Model.OlayIsaretleyebilir){<th scope="col"><input type="checkbox" class="form-check-input" id="tumunu-sec" aria-label="Listedeki tüm olayları seç" /></th>}<th scope="col">Seviye</th><th scope="col">Tür</th><th scope="col">Yaşlı</th><th scope="col">Açıklama</th><th scope="col">Durum</th><th scope="col">İlgilenen</th><th scope="col">Zaman</th>@if (Model.OlayIsaretleyebilir){<th scope="col"><span class="visually-hidden">İşlem</span></th>}</tr></thead>
     <tbody>
     @foreach (var o in Model.AcikOlaylar)
     {
@@ -42,6 +84,12 @@ else
             _ => "text-bg-secondary",
         };
         <tr>
+            @if (Model.OlayIsaretleyebilir)
+            {
+                @* Satırda zaten Gördüm/Çözüldü formları var ve form içinde form olamaz: kutu, form="toplu-form" ile alttaki toplu forma bağlanır. *@
+                <td><input type="checkbox" class="form-check-input olay-sec" name="olayIdler" value="@o.Id" form="toplu-form"
+                           aria-label="@o.Yasli.Ad @o.Yasli.Soyad: @o.Tur.GorunenAd() olayını seç" /></td>
+            }
             <td><span class="badge @renk">@o.Seviye.GorunenAd()</span></td>
             <td>@o.Tur.GorunenAd()</td>
             <td><a asp-page="/Yaslilar/Detay" asp-route-id="@o.YasliId">@o.Yasli.Ad @o.Yasli.Soyad</a></td>
@@ -75,12 +123,12 @@ else
                 <td class="text-nowrap">
                     @if (o.Durum == OlayDurumu.Acik)
                     {
-                        <form method="post" asp-page-handler="Goruldu" class="d-inline">
+                        <form method="post" asp-page-handler="Goruldu" asp-all-route-data="Model.FiltreRotasi" class="d-inline">
                             <input type="hidden" name="olayId" value="@o.Id" />
                             <button type="submit" class="btn btn-sm btn-outline-primary" aria-label="@o.Yasli.Ad @o.Yasli.Soyad: @o.Tur.GorunenAd() olayını gördüm">Gördüm</button>
                         </form>
                     }
-                    <form method="post" asp-page-handler="Cozuldu" class="d-inline">
+                    <form method="post" asp-page-handler="Cozuldu" asp-all-route-data="Model.FiltreRotasi" class="d-inline">
                         <input type="hidden" name="olayId" value="@o.Id" />
                         <button type="submit" class="btn btn-sm btn-success" aria-label="@o.Yasli.Ad @o.Yasli.Soyad: @o.Tur.GorunenAd() olayı çözüldü">Çözüldü</button>
                     </form>
@@ -91,6 +139,16 @@ else
     </tbody>
 </table>
 </div>
+@if (Model.OlayIsaretleyebilir)
+{
+    @* Toplu kapatma: işaretli olaylar tek istekte çözülür. Sahiplik her olay için sunucuda ayrıca kontrol edilir. *@
+    <form method="post" asp-page-handler="TopluCoz" asp-all-route-data="Model.FiltreRotasi" id="toplu-form"
+          class="d-flex align-items-center gap-2 mb-3"
+          onsubmit="return confirm('Seçilen olaylar çözüldü olarak işaretlensin mi?');">
+        <button type="submit" class="btn btn-sm btn-success">Seçilenleri çözüldü işaretle</button>
+        <span class="small text-muted">Örneğin eski kaçırılmış dozları tek seferde kapatmak için.</span>
+    </form>
+}
 }
 
 <h2 class="h5 mt-4">Yaşlılar (@Model.Yaslilar.Count)</h2>
@@ -118,3 +176,12 @@ else
     }
     </tbody>
 </table>
+
+@section Scripts {
+    <script>
+        // "Tümünü seç" kutusu: listedeki (filtreye uyan) bütün olay kutularını işaretler / kaldırır.
+        document.getElementById('tumunu-sec')?.addEventListener('change', function () {
+            document.querySelectorAll('.olay-sec').forEach(k => k.checked = this.checked);
+        });
+    </script>
+}

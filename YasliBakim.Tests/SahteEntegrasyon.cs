@@ -52,3 +52,21 @@ public class SahteKonumServisi : IKonumServisi
         return Task.FromResult(Adres);
     }
 }
+
+/// <summary>
+/// Büyük dil modeli yerine geçen sahte (Hafta 10). Gönderilen istemleri kaydeder, ayarlanan yanıtı döner.
+/// Testler gerçek API'ye çıkmaz, ücret oluşmaz; boş, bozuk, tutarsız ya da hatalı yanıtlar burada taklit edilir.
+/// </summary>
+public class SahteYapayZeka : YasliBakim.Business.YapayZeka.IYapayZekaAnalizcisi
+{
+    public bool Etkin { get; set; }
+    public List<YasliBakim.Business.YapayZeka.YapayZekaIstegi> Istekler { get; } = new();
+    public Func<YasliBakim.Business.YapayZeka.YapayZekaIstegi, YasliBakim.Business.YapayZeka.YapayZekaYaniti> Yanit { get; set; } =
+        _ => YasliBakim.Business.YapayZeka.YapayZekaYaniti.Tamam("""{"anomali_var":false,"duzey":"yok","gerekceler":[],"oneri":""}""", "sahte-model");
+
+    public Task<YasliBakim.Business.YapayZeka.YapayZekaYaniti> AnalizEtAsync(YasliBakim.Business.YapayZeka.YapayZekaIstegi istek, CancellationToken iptal = default)
+    {
+        Istekler.Add(istek);
+        return Task.FromResult(Yanit(istek));
+    }
+}

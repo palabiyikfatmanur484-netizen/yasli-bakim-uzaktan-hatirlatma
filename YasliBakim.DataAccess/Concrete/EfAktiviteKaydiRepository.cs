@@ -53,4 +53,14 @@ public class EfAktiviteKaydiRepository : EfGenericRepository<AktiviteKaydi>, IAk
                         && a.PlanlananZaman >= baslangic && a.PlanlananZaman < bitis)
             .AsNoTracking()
             .ToListAsync();
+
+    // Koşul AnomaliKurallari.YasamBelirtisiMi ile aynı; burada SQL'e çevrilsin diye ifade olarak yazıldı.
+    // Gruplama veritabanında yapılır, yaşlı başına tek satır döner. IX_AktiviteKaydi_Yasli_Zaman indeksini kullanır.
+    public Task<Dictionary<int, DateTime>> GetSonYasamBelirtileriAsync(IReadOnlyCollection<int> yasliIdler) =>
+        _dbSet
+            .Where(a => yasliIdler.Contains(a.YasliId)
+                        && !(a.Tur == AktiviteTuru.HatirlatmaOnayi && a.Durum == AktiviteDurumu.Kacirildi))
+            .GroupBy(a => a.YasliId)
+            .Select(g => new { YasliId = g.Key, Son = g.Max(a => a.KayitZamani) })
+            .ToDictionaryAsync(x => x.YasliId, x => x.Son);
 }

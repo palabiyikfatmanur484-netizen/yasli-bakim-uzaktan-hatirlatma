@@ -1,4 +1,5 @@
 using YasliBakim.Business.Abstract;
+using YasliBakim.Business.Kurallar;
 using YasliBakim.Business.Zamanlama;
 using YasliBakim.DataAccess.Abstract;
 using YasliBakim.Entities.Concrete;
@@ -118,6 +119,8 @@ public class HatirlatmaTakipManager : IHatirlatmaTakipService
             .SelectMany(h => HatirlatmaZamanlayici.Tekrarlar(h, dun, bugun).Select(t => (Hatirlatma: h, Planlanan: t)))
             // Hatırlatma oluşturulmadan önceki tekrarlar kaçırılmış sayılmaz.
             .Where(x => HatirlatmaKurallari.KacirildiMi(x.Planlanan, simdi) && x.Planlanan >= x.Hatirlatma.OlusturmaTarihi)
+            // Eskiden yeniye: art arda sayımda önceki dozlar sonrakilerden önce işlenmiş olur.
+            .OrderBy(x => x.Planlanan).ThenBy(x => x.Hatirlatma.Id)
             .ToList();
         if (adaylar.Count == 0)
             return 0;
@@ -129,6 +132,8 @@ public class HatirlatmaTakipManager : IHatirlatmaTakipService
             .ToHashSet();
 
         var sayi = 0;
+        // Bu turda eklenen ama henüz kaydedilmemiş ilaç dozları: art arda sayımda veritabanındakilere eklenir.
+        var buTurdakiIlaclar = new List<AktiviteKaydi>();
         foreach (var (h, planlanan) in adaylar.Where(x => !yanitlanmis.Contains((x.Hatirlatma.Id, x.Planlanan))))
         {
             var kayit = new AktiviteKaydi
@@ -144,7 +149,9 @@ public class HatirlatmaTakipManager : IHatirlatmaTakipService
             await _aktiviteRepository.AddAsync(kayit);
 
             if (HatirlatmaKurallari.BildirimGerektirir(h.Tur))
-                await AlarmEkleAsync(h, kayit, $"'{h.Baslik}' ({planlanan:dd.MM HH:mm}) onaylanmadı.");
+                await AlarmEkleAsync(h, kayit, $"'{h.Baslik}' ({planlanan:dd.MM HH:mm}) onaylanmadı.", buTurdakiIlaclar);
+            if (h.Tur == HatirlatmaTuru.Ilac)
+                buTurdakiIlaclar.Add(kayit);
             sayi++;
         }
 
@@ -164,14 +171,50 @@ public class HatirlatmaTakipManager : IHatirlatmaTakipService
             Kacirilan: kayitlar.Count(a => a.Durum == AktiviteDurumu.Kacirildi));
     }
 
-    private Task AlarmEkleAsync(Hatirlatma h, AktiviteKaydi kayit, string aciklama) =>
-        _olayRepository.AddAsync(new Olay
+    private async Task AlarmEkleAsync(Hatirlatma h, AktiviteKaydi kayit, string aciklama,
+        IReadOnlyCollection<AktiviteKaydi>? kaydedilmemisIlaclar = null)
+    {
+        var seviye = HatirlatmaKurallari.AlarmSeviyesi(h.Tur);
+
+        // Hafta 10 – seviye yükseltme: tek bir unutulan doz "Yüksek", art arda 3. alınmayan ilaç dozu "Kritik".
+        // Tek doz tesadüf olabilir; üst üste alınmayan dozlar yaşlının ilacı bıraktığını ya da kötü olduğunu gösterir.
+        if (h.Tur == HatirlatmaTuru.Ilac)
+        {
+            var ardisik = await ArdisikAlinmayanIlacSayisiAsync(kayit, kaydedilmemisIlaclar ?? []);
+            if (AnomaliKurallari.KritikeYukselirMi(ardisik))
+            {
+                seviye = OlaySeviyesi.Kritik;
+                aciklama += $" Art arda {ardisik}. alınmayan ilaç dozu.";
+            }
+        }
+
+        await _olayRepository.AddAsync(new Olay
         {
             YasliId = h.YasliId,
             AktiviteKaydi = kayit,
             Tur = OlayTuru.KacirilanHatirlatma,
-            Seviye = HatirlatmaKurallari.AlarmSeviyesi(h.Tur),
+            Seviye = seviye,
             Aciklama = aciklama,
             OlusmaZamani = Simdi,
         });
+    }
+
+    /// <summary>
+    /// Yeni kayıt dahil, yaşlının son ilaç dozlarından art arda kaçının alınmadığı. Bütün ilaçlar birlikte sayılır:
+    /// sabah tansiyon + öğle şeker + akşam tansiyon atlandıysa üç dozdur. Arada alınan bir doz sayımı sıfırlar.
+    /// </summary>
+    private async Task<int> ArdisikAlinmayanIlacSayisiAsync(AktiviteKaydi yeni, IReadOnlyCollection<AktiviteKaydi> kaydedilmemisler)
+    {
+        var planlanan = yeni.PlanlananZaman!.Value;
+        // Üst sınır dahil (AddTicks): aynı saatteki başka bir ilacın dozu da sayıma girer. Yeni kayıt henüz kaydedilmediği için gelmez.
+        var kayitli = (await _aktiviteRepository.GetYaslininOnaylariAsync(yeni.YasliId,
+                planlanan - AnomaliKurallari.ArdisikBakisSuresi, planlanan.AddTicks(1)))
+            .Where(a => a.Hatirlatma?.Tur == HatirlatmaTuru.Ilac);
+        var oncekiler = kayitli
+            .Concat(kaydedilmemisler.Where(a => a.YasliId == yeni.YasliId && a.PlanlananZaman <= planlanan))
+            .OrderByDescending(a => a.PlanlananZaman)
+            .Select(a => a.Durum);
+
+        return 1 + AnomaliKurallari.ArdisikAlinmayanSayisi(oncekiler);
+    }
 }

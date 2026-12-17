@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Routing;
 using YasliBakim.Business.Abstract;
 using YasliBakim.Entities.Concrete;
+using YasliBakim.Entities.Enums;
 using yaslibakimapp.Guvenlik;
 
 namespace yaslibakimapp.Pages;
@@ -28,6 +30,32 @@ public class IndexModel : PageModel
     public List<(Yasli Yasli, List<Hatirlatma> Bugun)> Yaslilar { get; } = new();
     public List<Olay> AcikOlaylar { get; private set; } = new();
 
+    // Olay filtresi (Hafta 10). Adres çubuğunda durur (?FiltreTur=Sessizlik): filtreli liste yer imine eklenebilir,
+    // işlem sonrası yönlendirmede de korunur. Geçersiz değer (ör. FiltreTur=99) filtre yok sayılır.
+    [BindProperty(SupportsGet = true)]
+    public int? FiltreYasli { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public OlayTuru? FiltreTur { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public OlaySeviyesi? FiltreSeviye { get; set; }
+
+    public bool FiltreVar => FiltreYasli is not null || FiltreTur is not null || FiltreSeviye is not null;
+
+    // Formların adresine ve yönlendirmeye eklenen filtre değerleri (boş olanlar eklenmez).
+    public Dictionary<string, string> FiltreRotasi
+    {
+        get
+        {
+            var rota = new Dictionary<string, string>();
+            if (FiltreYasli is not null) rota[nameof(FiltreYasli)] = FiltreYasli.Value.ToString();
+            if (FiltreTur is not null) rota[nameof(FiltreTur)] = FiltreTur.Value.ToString();
+            if (FiltreSeviye is not null) rota[nameof(FiltreSeviye)] = FiltreSeviye.Value.ToString();
+            return rota;
+        }
+    }
+
     // Olayla yalnızca bakıcı ilgilenir; yönetici olayları görür ama işaretlemez (Hafta 7'deki "yönetici yalnızca görüntüler" ilkesi).
     public bool OlayIsaretleyebilir => User.BakiciId() is not null;
 
@@ -51,16 +79,31 @@ public class IndexModel : PageModel
             Yaslilar.Add((detay!, await _hatirlatmaService.BugunkuHatirlatmalarAsync(y.Id)));
         }
 
-        AcikOlaylar = await _olayService.AcikOlaylarAsync(bakiciId);
+        // Tanımsız sayı (ör. FiltreSeviye=9) enum'a dönüşebildiği için ayrıca kontrol edilir.
+        if (FiltreTur is { } tur && !Enum.IsDefined(tur)) FiltreTur = null;
+        if (FiltreSeviye is { } seviye && !Enum.IsDefined(seviye)) FiltreSeviye = null;
+
+        // Yaşlı filtresi bakıcı filtresinin üstüne eklenir: atanmamış bir yaşlının Id'si yazılırsa liste boş gelir.
+        AcikOlaylar = await _olayService.AcikOlaylarAsync(bakiciId, FiltreYasli, FiltreTur, FiltreSeviye);
     }
 
     public Task<IActionResult> OnPostGorulduAsync(int olayId) =>
-        OlayIsleAsync(olayId, b => _olayService.GorulduIsaretleAsync(olayId, b), "Olay görüldü olarak işaretlendi; ilgilenen olarak siz görünüyorsunuz.");
+        OlayIsleAsync(b => _olayService.GorulduIsaretleAsync(olayId, b), "Olay görüldü olarak işaretlendi; ilgilenen olarak siz görünüyorsunuz.");
 
     public Task<IActionResult> OnPostCozulduAsync(int olayId) =>
-        OlayIsleAsync(olayId, b => _olayService.CozulduIsaretleAsync(olayId, b), "Olay çözüldü ve listeden kaldırıldı.");
+        OlayIsleAsync(b => _olayService.CozulduIsaretleAsync(olayId, b), "Olay çözüldü ve listeden kaldırıldı.");
 
-    private async Task<IActionResult> OlayIsleAsync(int olayId, Func<int, Task> islem, string basariMesaji)
+    public Task<IActionResult> OnPostTopluCozAsync(List<int> olayIdler) =>
+        OlayIsleAsync(async b =>
+        {
+            var sayi = await _olayService.TopluCozAsync(olayIdler, b);
+            return $"{sayi} olay çözüldü ve listeden kaldırıldı.";
+        });
+
+    private Task<IActionResult> OlayIsleAsync(Func<int, Task> islem, string basariMesaji) =>
+        OlayIsleAsync(async b => { await islem(b); return basariMesaji; });
+
+    private async Task<IActionResult> OlayIsleAsync(Func<int, Task<string>> islem)
     {
         // Bakıcı kimliği formdan değil oturumdan; atanmış olup olmadığını servis kontrol eder.
         if (User.BakiciId() is not { } bakiciId)
@@ -68,17 +111,20 @@ public class IndexModel : PageModel
 
         try
         {
-            await islem(bakiciId);
-            Mesaj = basariMesaji;
+            Mesaj = await islem(bakiciId);
         }
         catch (UnauthorizedAccessException)
         {
             return Forbid();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException)
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or ArgumentException)
         {
             Hata = ex.Message;
         }
-        return RedirectToPage();
+        // Bakıcı filtreli listede çalışıyorsa işlemden sonra aynı filtreye döner.
+        var rota = new RouteValueDictionary();
+        foreach (var (ad, deger) in FiltreRotasi)
+            rota[ad] = deger;
+        return RedirectToPage(rota);
     }
 }

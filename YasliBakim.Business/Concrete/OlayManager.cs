@@ -26,7 +26,8 @@ public class OlayManager : IOlayService
 
     private DateTime Simdi => _saat.GetLocalNow().DateTime;
 
-    public Task<List<Olay>> AcikOlaylarAsync(int? bakiciId = null) => _repository.GetAcikOlaylarAsync(bakiciId);
+    public Task<List<Olay>> AcikOlaylarAsync(int? bakiciId = null, int? yasliId = null, OlayTuru? tur = null, OlaySeviyesi? enAzSeviye = null) =>
+        _repository.GetAcikOlaylarAsync(bakiciId, yasliId, tur, enAzSeviye);
 
     public Task<Olay?> GetirAsync(int id) => _repository.GetByIdAsync(id);
 
@@ -97,12 +98,46 @@ public class OlayManager : IOlayService
         if (olay.Durum == OlayDurumu.Cozuldu)
             throw new InvalidOperationException("Bu olay zaten çözüldü.");
 
+        Coz(olay, bakiciId, Simdi);
+        await _repository.SaveAsync();
+    }
+
+    public async Task<int> TopluCozAsync(IReadOnlyCollection<int> olayIdler, int bakiciId)
+    {
+        var idler = olayIdler.Distinct().ToList();
+        if (idler.Count == 0)
+            throw new ArgumentException("Kapatılacak olay seçilmedi.");
+        if (idler.Count > AnomaliKurallari.TopluKapatmaSiniri)
+            throw new ArgumentException($"Tek seferde en fazla {AnomaliKurallari.TopluKapatmaSiniri} olay kapatılabilir.");
+
+        var olaylar = await _repository.GetAllAsync(o => idler.Contains(o.Id));
+        if (olaylar.Count != idler.Count)
+            throw new KeyNotFoundException("Seçilen olaylardan bazıları bulunamadı.");
+
+        // Sahiplik her olay için ayrı ayrı: formdaki listeye başka bakıcının olayı eklenmişse işlemin tamamı reddedilir.
+        var atanmisYaslilar = (await _yasliBakiciRepository.GetAllAsync(yb => yb.BakiciId == bakiciId))
+            .Select(yb => yb.YasliId).ToHashSet();
+        if (olaylar.Any(o => !atanmisYaslilar.Contains(o.YasliId)))
+            throw new UnauthorizedAccessException("Seçilen olaylardan en az biri size atanmış bir yaşlıya ait değil.");
+
+        var simdi = Simdi;
+        // Bu arada başka bir bakıcının kapattığı olay hata sayılmaz, atlanır (iki yakın aynı listeye bakıyor olabilir).
+        var kapatilacaklar = olaylar.Where(o => o.Durum != OlayDurumu.Cozuldu).ToList();
+        foreach (var olay in kapatilacaklar)
+            Coz(olay, bakiciId, simdi);
+
+        // Hepsi tek SaveChanges ile (tek transaction) yazılır.
+        await _repository.SaveAsync();
+        return kapatilacaklar.Count;
+    }
+
+    private static void Coz(Olay olay, int bakiciId, DateTime simdi)
+    {
         olay.Durum = OlayDurumu.Cozuldu;
         // "Görüldü" denmeden doğrudan çözülürse ilgilenen kişi çözen bakıcıdır.
         olay.IlgilenenBakiciId ??= bakiciId;
         // CK_Olay_Cozulme: çözülme zamanı oluşma zamanından önce olamaz (saat farkına karşı).
-        olay.CozulmeZamani = Simdi < olay.OlusmaZamani ? olay.OlusmaZamani : Simdi;
-        await _repository.SaveAsync();
+        olay.CozulmeZamani = simdi < olay.OlusmaZamani ? olay.OlusmaZamani : simdi;
     }
 
     public async Task SilAsync(int id)

@@ -37,7 +37,8 @@ Proje planlanan takvimde. Kullanıcı yönetimi, veritabanı ve iki çekirdek mo
 
 Öncelik sırasıyla:
 
-1. **Anomali ve bildirim modülü:** uzun süre hiç durum bildirmeme (sessizlik) uyarısı, art arda kaçırılan doz için seviye yükseltme, olay listesinde filtre ve toplu kapatma.
+1. ✅ **Harici API entegrasyonu (Hafta 9, `v0.2.0`):** acil butonda konum, yakınlara ntfy ile anlık bildirim. Ayrıntı: [Entegrasyon.md](Entegrasyon.md).
+1. ✅ **Anomali modülü (Hafta 10, `v0.3.0`):** uzun süre hiç durum bildirmeme (sessizlik) uyarısı, art arda kaçırılan doz için seviye yükseltme, olay listesinde filtre ve toplu kapatma. Ayrıntı: [Anomali.md](Anomali.md).
 2. **Yönetici ekranları:** yaşlı hesabı açma, bakıcı-yaşlı atama/kaldırma (şu an yalnızca örnek veriyle).
 3. **Yakın paneli iyileştirmesi:** açık olay sayısı rozeti, sayfanın kendiliğinden yenilenmesi.
 4. **Güvenlik:** IP tabanlı hız sınırlama (`AddRateLimiter`).

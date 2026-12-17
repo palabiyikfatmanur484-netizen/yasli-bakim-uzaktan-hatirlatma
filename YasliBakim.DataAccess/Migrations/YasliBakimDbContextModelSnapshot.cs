@@ -22,6 +22,79 @@ namespace YasliBakim.DataAccess.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("YasliBakim.Entities.Concrete.AktiviteAnalizi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AnalizZamani")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DonemBaslangic")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DonemBitis")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Gerekceler")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Hata")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Kaynak")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KuralDuzeyi")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("OlayId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Oneri")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("OzetJson")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("SonucDuzeyi")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("YapayZekaDuzeyi")
+                        .HasColumnType("int");
+
+                    b.Property<string>("YapayZekaYaniti")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("YasliId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OlayId");
+
+                    b.HasIndex("YasliId", "AnalizZamani")
+                        .HasDatabaseName("IX_AktiviteAnalizi_Yasli_Zaman");
+
+                    b.ToTable("AktiviteAnalizleri", (string)null);
+                });
+
             modelBuilder.Entity("YasliBakim.Entities.Concrete.AktiviteKaydi", b =>
                 {
                     b.Property<int>("Id")
@@ -464,6 +537,23 @@ namespace YasliBakim.DataAccess.Migrations
                         .HasDatabaseName("IX_YasliBakici_BakiciId");
 
                     b.ToTable("YasliBakicilar", (string)null);
+                });
+
+            modelBuilder.Entity("YasliBakim.Entities.Concrete.AktiviteAnalizi", b =>
+                {
+                    b.HasOne("YasliBakim.Entities.Concrete.Olay", "Olay")
+                        .WithMany()
+                        .HasForeignKey("OlayId");
+
+                    b.HasOne("YasliBakim.Entities.Concrete.Yasli", "Yasli")
+                        .WithMany()
+                        .HasForeignKey("YasliId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Olay");
+
+                    b.Navigation("Yasli");
                 });
 
             modelBuilder.Entity("YasliBakim.Entities.Concrete.AktiviteKaydi", b =>

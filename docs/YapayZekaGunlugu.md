@@ -19,6 +19,7 @@ Yapay zekâ (Claude) projede **danışman ve kod yardımcısı** olarak kullanı
 | 7 | Günlük durum ve aktivite | Tek tablo / ayrı tablo karşılaştırması, CHECK örnekleri, geriye dönük giriş ve silme kurallarının gerekçesi, erişilebilirlik önerileri, sayfa testlerindeki HTML kodlama sorunu | 41 yeni test, LocalDB'de çalıştırma | [GunlukDurum.md](GunlukDurum.md#yapay-zekâ-kullanımı) |
 | 8 | Entegrasyon ve ara sürüm | Aşağıda | 126 test + LocalDB'de demo akışı | [AraSurum.md](AraSurum.md) |
 | 9 | Harici API (konum, bildirim) | Aşağıda | 161 test (sahte HTTP işleyiciyle), LocalDB + gerçek Nominatim ile canlı deneme | [Entegrasyon.md](Entegrasyon.md) |
+| 10 | Yapay zekâ bileşeni (aktivite anomali) + kural tabanlı anomali | Aşağıda | 242 test (81 yeni; sahte model + sahte HTTP), 2 mutasyon kontrolü | [YapayZekaBileseni.md](YapayZekaBileseni.md), [Anomali.md](Anomali.md) |
 
 ## Hafta 8 ayrıntısı
 
@@ -50,3 +51,86 @@ Yapay zekâ (Claude) projede **danışman ve kod yardımcısı** olarak kullanı
 **API çağrılarını kendim test ettim:** testler sahte HTTP işleyiciyle (internete çıkmadan) her yanıt türünü deniyor. Ayrıca uygulama LocalDB'de çalıştırıldı ve gerçek Nominatim çağrısı yapıldı (Kızılay koordinatı → "Gazi Mustafa Kemal Bulvarı, Kızılay Mahallesi, Çankaya, Ankara…").
 
 **Canlı denemede bulunan hata:** adres yalnızca bildirim gönderilmeden hemen önce soruluyordu. Hiçbir yakının konusu tanımlı değilken panelde adres de çıkmıyordu. Adres sorgusu konu kontrolünden önceye alındı ve bunun için test eklendi (`HicbirYakinaGonderilmese_DeAdresBulunur`).
+
+## Hafta 10 ayrıntısı
+
+Bu haftanın iki tarafı var: (a) geliştirmede yapay zekâ yardımı (önceki haftalar gibi), (b) **ürünün içindeki** yapay zekâ bileşeni: istemi, çıktıları ve doğrulaması. Aşağıda ikisi de kayıtlı.
+
+### a) Geliştirmede yardım
+
+| # | İstek / kullanım | Yapay zekânın katkısı | Benim kararım / değişikliğim | Doğrulama |
+|---|---|---|---|---|
+| 1 | Kural tabanlı anomali (önce "Hafta 9" diye başlanmıştı) | Sessizlik (12 sa, yalnızca gündüz, "Kaçırıldı" yaşam belirtisi sayılmaz), art arda 3. alınmayan doz → Kritik, filtre, toplu kapatma | Ders planında Hafta 9 harici API olduğu için bu iş Hafta 10'a taşındı, etiketler düzeltildi | 26 test; eşik 3→4 ve "dönem başına tek olay" bozulunca 4 test kırıldı |
+| 2 | Yapay zekâ ne yapsın? | Tek kayıt yerine **haftalık örüntü** karşılaştırması; kural katmanının yedek ve alt sınır olarak kalması | Model kararı kuraldan en çok ±1 düzey farklı olabilir, Yüksek kural düşürülemez | `SonDuzey` testi (6 durum) |
+| 3 | Hangi model ve nasıl çağrılır? | Resmî `Anthropic` C# SDK'sı, `claude-opus-5-5`, yapılandırılmış JSON çıktı, `effort: low`, sunucu taraflı yedek model, tipli hata sınıfları | Çağrı başarısızlığında istisna yerine hata nesnesi; zaman aşımı 60 sn | `ClaudeAnalizcisiTestleri` (4, sahte HTTP) |
+| 4 | Çıktı doğrulama | Biçim/sözlük/tutarlılık denetimleri | **Dayanak** (verisi olmayan ölçüye gerekçe) ve **güvenlik** (ilaç/doz önerisi) denetimlerini ekledim; "kesinlikle" kelimesini yanlışlıkla yakalamaması için ifade daraltıldı | 19 geçersiz yanıt türü + geçerli yanıt testleri |
+| 5 | Gizlilik | Yalnızca sayısal özet gönderme | Kimlik numarası bile istemde yok; test adı/telefon/adres/hastalık/not geçmediğini denetliyor | `Istem_KisiselVeriIcermez...`, uçtan uca testte "Hasan" ve "Alzheimer" yok |
+| 6 | Test verisinde sınır hatası | — | İlk denemede "7 gün önce 09:00" kaydı önceki döneme düştü (dönem sınırı şimdi−7 gün 12:00). Test verisi şimdiye göre kaydırıldı; üretim kodu doğruydu | `OzetCikar_IkiDonemiAyirir...` |
+
+**Testlerin anlamlı olduğunu gösterme (mutasyon):** (1) "kural Yüksek ise model düşüremez" koşulu kaldırıldı → 2 test kırıldı; (2) dayanak denetimi kapatıldı → 1 test kırıldı. İkisi de geri alındı, 242 test geçiyor.
+
+### b) Ürünün içindeki yapay zekâ: istem ve çıktı
+
+**Sistem istemi** (`AktiviteAnalizKurallari.SistemIstemi`, olduğu gibi):
+
+```text
+Bir uzaktan bakım uygulamasında, evinde yalnız yaşayan bir yaşlının kayıt özetini inceliyorsun.
+Görevin: son 7 günü önceki 7 günle karşılaştırıp yakınlarının dikkat etmesi gereken bir değişiklik olup olmadığına karar vermek.
+Bu bir erken uyarıdır; tıbbi değerlendirme değildir. Kararın bir bakıcı panelinde gerekçeleriyle gösterilecek.
+
+Veri:
+- "son_7_gun" ve "onceki_7_gun" aynı ölçüleri içerir.
+- ort_ruh_hali 1 (çok iyi) ile 5 (çok kötü) arasındadır: değerin artması kötüleşmedir. ort_agri 0–10 arasıdır.
+- null, o dönemde o ölçü için kayıt olmadığı anlamına gelir. null'ı sıfır ya da kötüleşme olarak yorumlama.
+- kayitli_gun, yaşlının kendisinin ya da bakıcısının kayıt bıraktığı gün sayısıdır (0–7).
+- "kural_sinyalleri" sabit eşiklerle bulunmuş değişikliklerdir. Dikkate al ama yalnızca tekrarlama: birlikte ne anlattıklarını değerlendir.
+
+Düzeyler:
+- yok: belirgin değişiklik yok.
+- dusuk: tek bir ölçüde hafif değişiklik; izlemek yeterli.
+- orta: tek ölçüde belirgin ya da birkaç ölçüde birlikte kötüleşme; yakının yaşlıyı araması uygun.
+- yuksek: birden çok ölçüde belirgin ve birlikte kötüleşme; aynı gün ilgilenilmeli.
+Küçük sayılardan doğan büyük yüzde farkları (ör. 2 dozdan 1'i) ya da tek ölçüdeki hafif dalgalanma tek başına orta veya yuksek gerekçesi değildir.
+
+Yanıt:
+- Her gerekçe verideki bir ölçüye dayanmalı ve iki dönemin değerlerini anmalı.
+  "alan" şunlardan biridir: ilac_uyumu, agri, ruh_hali, aktivite, durum_bildirimi, veri_eksikligi.
+- anomali_var false ise duzey "yok" olur ve gerekceler boş kalır. anomali_var true ise en az bir gerekçe yaz.
+- oneri yakına yönelik tek cümlelik somut bir adımdır (ör. "Bugün arayıp ağrısının nasıl olduğunu sorun.").
+  Teşhis koyma; ilaç başlatma, bırakma ya da doz değiştirme önerme.
+- Türkçe yaz; en fazla 5 gerekçe, her biri 300 karakterden kısa.
+```
+
+**Kullanıcı mesajı örneği** (testteki "kötüleşen iki hafta" verisinden üretilen gerçek istem; ad, kimlik, telefon, not yok):
+
+```text
+Kayıt özeti:
+{"son_7_gun":{"kayitli_gun":7,"planlanan_doz":14,"alinan_doz":7,"atlanan_doz":0,"kacirilan_doz":7,"ilac_uyumu_yuzde":50,"durum_bildirimi":7,"ort_ruh_hali":4,"ort_agri":6,"en_yuksek_agri":6,"aktivite_dakika":70,"aktivite_sayisi":7},
+ "onceki_7_gun":{"kayitli_gun":7,"planlanan_doz":14,"alinan_doz":14,"atlanan_doz":0,"kacirilan_doz":0,"ilac_uyumu_yuzde":100,"durum_bildirimi":7,"ort_ruh_hali":2,"ort_agri":2,"en_yuksek_agri":2,"aktivite_dakika":280,"aktivite_sayisi":7}}
+
+Kural sinyalleri (kural düzeyi: yuksek):
+[{"alan":"ilac_uyumu","duzey":"yuksek","aciklama":"İlaç uyumu %100 → %50 (50 puan düşüş)."}, {"alan":"agri", ...}, {"alan":"ruh_hali", ...}, {"alan":"aktivite", ...}]
+```
+
+**Beklenen çıktı biçimi** (JSON şeması API'ye verilir; aşağıdaki örnek testte sahte modelin döndüğü yanıttır, gerçek model çıktısı değildir):
+
+```json
+{"anomali_var":true,"duzey":"yuksek",
+ "gerekceler":[{"alan":"agri","aciklama":"Ağrı ortalaması 1'den 8'e çıktı."},
+               {"alan":"aktivite","aciklama":"Yürüyüş haftalık 420 dakikadan 35 dakikaya düştü."}],
+ "oneri":"Bugün arayıp ağrısını sorun; gerekirse doktora götürün."}
+```
+
+**Reddedilen çıktı örnekleri ve sistemin davranışı** (hepsi testte var):
+
+| Model yanıtı | Neden reddedildi | Sistem ne yaptı |
+|---|---|---|
+| `Her şey yolunda.` | JSON değil | Kural sonucu (Yüksek), kaynak "Kural (yapay zekâ yanıtı kullanılamadı)", ham yanıt saklandı |
+| `{"anomali_var":false,"duzey":"orta",...}` | Tutarsız | Aynı |
+| `{"duzey":"kritik",...}` | Sözlük dışı düzey | Aynı |
+| Ağrı verisi yokken `{"alan":"agri","aciklama":"Ağrı arttı."}` | Dayanaksız gerekçe (uydurma) | Aynı |
+| `"oneri":"Ağrı kesici dozunu artırın."` | İlaç/doz önerisi | Aynı |
+| `stop_reason: refusal` | Model reddetti (yedek model de) | Aynı, neden "Model yanıt vermeyi reddetti." |
+| 401 / zaman aşımı / ağ hatası | Çağrı başarısız | Aynı, neden kayıtlı; uygulama çökmez |
+
+**Canlı API denemesi:** projede API anahtarı tanımlı olmadığı için gerçek modelle çalıştırılmadı. Anahtar tanımlanınca ilk gerçek yanıtlar `AktiviteAnalizleri.YapayZekaYaniti` sütunundan bu tabloya eklenecek.

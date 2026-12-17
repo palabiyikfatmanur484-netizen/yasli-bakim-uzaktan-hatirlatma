@@ -17,6 +17,7 @@ public class YasliBakimDbContext : DbContext
     public DbSet<Olay> Olaylar => Set<Olay>();
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
     public DbSet<Bildirim> Bildirimler => Set<Bildirim>();
+    public DbSet<AktiviteAnalizi> AktiviteAnalizleri => Set<AktiviteAnalizi>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -171,6 +172,27 @@ public class YasliBakimDbContext : DbContext
 
             // Arka plan servisinin sorgusu: bekleyen ve zamanı gelmiş bildirimler.
             e.HasIndex(x => new { x.Durum, x.SonrakiDenemeZamani }).HasDatabaseName("IX_Bildirim_Durum_Sonraki");
+        });
+
+        // Hafta 10 – 1-N: Yasli -> AktiviteAnalizi; analiz olay açtıysa Olay -> AktiviteAnalizi (0..1)
+        modelBuilder.Entity<AktiviteAnalizi>(e =>
+        {
+            e.ToTable("AktiviteAnalizleri");
+            e.Property(x => x.Gerekceler).HasMaxLength(2000);
+            e.Property(x => x.Oneri).HasMaxLength(500);
+            e.Property(x => x.OzetJson).HasMaxLength(2000).IsRequired();
+            e.Property(x => x.YapayZekaYaniti).HasMaxLength(4000);
+            e.Property(x => x.Hata).HasMaxLength(500);
+            e.Property(x => x.Model).HasMaxLength(64);
+
+            e.HasOne(x => x.Yasli).WithMany()
+                .HasForeignKey(x => x.YasliId).OnDelete(DeleteBehavior.Cascade);
+            // Yasli -> Olay (CASCADE) yolu zaten var; SQL Server ikinci cascade yoluna izin vermez: NO ACTION, EF alanı boşaltır.
+            e.HasOne(x => x.Olay).WithMany()
+                .HasForeignKey(x => x.OlayId).OnDelete(DeleteBehavior.ClientSetNull);
+
+            // Panel ve zamanlayıcı sorgusu: yaşlının en son analizi.
+            e.HasIndex(x => new { x.YasliId, x.AnalizZamani }).HasDatabaseName("IX_AktiviteAnalizi_Yasli_Zaman");
         });
 
         // 1-1 (0..1): Bakici -> Kullanici, Yasli -> Kullanici

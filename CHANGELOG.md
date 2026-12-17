@@ -3,6 +3,27 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 `0.x` sürümleri ilk geliştirme aşamasıdır: veri modeli ve arayüz henüz kararlı değildir.
 
+## [0.3.0] - 2026-12-17 (Hafta 10: Yapay zekâ bileşeni – aktivite anomali tespiti)
+
+### Eklendi
+- **Aktivite analizi** (yapay zekâ bileşeni): her yaşlının son 7 günü önceki 7 günle karşılaştırılır (ilaç uyumu, ağrı, ruh hali, aktivite süresi, durum bildirme sıklığı).
+  - Anonim sayısal özet → sabit eşikli **kural sinyalleri** → **Claude API** (resmî `Anthropic` C# SDK'sı, `claude-opus-5-5`, yapılandırılmış JSON çıktı, sunucu taraflı yedek model).
+  - Model çıktısı **doğrulanır**: biçim, sözlük, iç tutarlılık, dayanak (verisi olmayan ölçüye gerekçe yazılamaz), güvenlik (ilaç/doz önerisi reddedilir). Geçersiz/boş yanıtta, zaman aşımında, retde kural sonucu kullanılır (`YedekKural`).
+  - Birleştirme: model kuraldan en çok bir düzey farklı olabilir, kural "Yüksek" ise düşüremez. Sonuç Orta/Yüksek ise "Aktivite örüntüsü değişti" olayı (7 günde bir).
+  - Veri yetersizse (son 7 günde 3 günden az kayıt) model çağrılmaz.
+  - `AktiviteAnalizleri` tablosu: özet, kural/model düzeyi, ham yanıt, hata nedeni, model adı. `AktiviteAnalizServisi` saatte bir; yaşlı başına günde en çok bir analiz.
+  - **Aktivite analizi** sayfası (bakıcı kendi yaşlıları, yönetici hepsi): sonuç, kaynak, gerekçeler, öneri, "Şimdi analiz et".
+  - API anahtarı yalnızca `dotnet user-secrets` (`YapayZeka:ApiKey`) ya da `ANTHROPIC_API_KEY`; yoksa bileşen kapalı, analiz kuralla sürer.
+- **Uzun sessizlik** olayı (`OlayTuru.Sessizlik`): 12 saattir kayıt/giriş yoksa gündüz (09:00–21:00) Yüksek seviyeli olay; dönem başına tek olay (`SessizlikKontrolServisi`, 10 dk).
+- **Seviye yükseltme:** art arda 3. alınmayan ilaç dozu Kritik.
+- Genel Bakış'ta **olay filtresi** (yaşlı, tür, en az seviye) ve **toplu kapatma** (biri bile bakıcıya ait değilse hiçbiri kapatılmaz).
+- Migration `AktiviteAnalizi`. 81 yeni test (toplam 242): kurallar, doğrulama (19 geçersiz yanıt türü), sahte model ile servis, sahte HTTP ile Claude istemcisi, sayfa yetkisi, uçtan uca Hafta 10 adımları.
+- Dokümanlar: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md), [docs/Anomali.md](docs/Anomali.md); yapay zekâ kullanım günlüğüne istem ve örnek çıktılar.
+
+### Değişti
+- `IOlayService.AcikOlaylarAsync` / `IOlayRepository.GetAcikOlaylarAsync` isteğe bağlı filtre parametreleri alır.
+- Kaçırılan hatırlatmalar eskiden yeniye sırayla işlenir.
+
 ## [0.2.0] - 2026-12-17 (Hafta 9: Harici API entegrasyonu)
 
 ### Eklendi
@@ -44,5 +65,6 @@ Hafta 3–8 çalışmalarının entegre edilmiş ilk çalışan sürümü.
 - Acil butona art arda basmak her seferinde yeni kritik alarm açıyordu; 5 dakika içinde açık acil olay varsa yenisi açılmaz.
 - Acil olay ve çözülme zamanı uygulama saatinden bağımsız `DateTime.Now` ile yazılıyordu.
 
+[0.3.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.3.0
 [0.2.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.2.0
 [0.1.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.1.0

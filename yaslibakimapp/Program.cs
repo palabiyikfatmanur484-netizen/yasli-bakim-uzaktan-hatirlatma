@@ -1,3 +1,4 @@
+using YasliBakim.Business.YapayZeka;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,7 @@ builder.Services.AddScoped<IAktiviteKaydiRepository, EfAktiviteKaydiRepository>(
 builder.Services.AddScoped<IOlayRepository, EfOlayRepository>();
 builder.Services.AddScoped<IKullaniciRepository, EfKullaniciRepository>();
 builder.Services.AddScoped<IBildirimRepository, EfBildirimRepository>();
+builder.Services.AddScoped<IAktiviteAnaliziRepository, EfAktiviteAnaliziRepository>();
 
 // İş katmanı
 builder.Services.AddSingleton(TimeProvider.System);
@@ -67,6 +69,8 @@ builder.Services.AddScoped<IAktiviteService, AktiviteManager>();
 builder.Services.AddScoped<IOlayService, OlayManager>();
 builder.Services.AddScoped<IKimlikService, KimlikManager>();
 builder.Services.AddScoped<IBildirimService, BildirimManager>();
+builder.Services.AddScoped<IAnomaliService, AnomaliManager>();
+builder.Services.AddScoped<IAktiviteAnalizService, AktiviteAnalizManager>();
 
 // Harici API entegrasyonu (Hafta 9). Ayarlar appsettings.json'dan; gizli anahtar yalnızca ortam değişkeni / user-secrets'tan.
 // AddHttpClient: HttpClient havuzlanır (her istekte yeni soket açılmaz) ve servis testte sahtesiyle değiştirilebilir.
@@ -75,9 +79,15 @@ builder.Services.Configure<NominatimAyarlari>(builder.Configuration.GetSection(N
 builder.Services.AddHttpClient<IBildirimKanali, NtfyBildirimKanali>();
 builder.Services.AddHttpClient<IKonumServisi, NominatimKonumServisi>();
 
-// Arka plan: her dakika kaçırılan hatırlatmaları işaretler; 10 saniyede bir bekleyen bildirimleri gönderir.
+// Yapay zekâ bileşeni (Hafta 10): Claude API. Anahtar yalnızca user-secrets / ANTHROPIC_API_KEY; yoksa analiz yalnızca kuralla yapılır.
+builder.Services.Configure<YapayZekaAyarlari>(builder.Configuration.GetSection(YapayZekaAyarlari.Bolum));
+builder.Services.AddHttpClient<IYapayZekaAnalizcisi, ClaudeAnalizcisi>(h => h.Timeout = Timeout.InfiniteTimeSpan);   // zaman aşımını SDK yönetir
+
+// Arka plan: her dakika kaçırılan hatırlatmalar, 10 saniyede bir bekleyen bildirimler, 10 dakikada bir uzun sessizlik kontrolü, saatte bir aktivite analizi.
 builder.Services.AddHostedService<KacirilanHatirlatmaServisi>();
 builder.Services.AddHostedService<BildirimGondericiServisi>();
+builder.Services.AddHostedService<SessizlikKontrolServisi>();
+builder.Services.AddHostedService<AktiviteAnalizServisi>();
 
 var app = builder.Build();
 

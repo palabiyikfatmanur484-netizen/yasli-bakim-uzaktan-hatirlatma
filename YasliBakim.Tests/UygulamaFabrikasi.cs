@@ -25,6 +25,7 @@ public class UygulamaFabrikasi : WebApplicationFactory<Program>
 
     public SahteBildirimKanali Kanal { get; } = new();
     public SahteKonumServisi Konum { get; } = new();
+    public SahteYapayZeka YapayZeka { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -40,7 +41,7 @@ public class UygulamaFabrikasi : WebApplicationFactory<Program>
             services.AddSingleton<IParolaHasher>(new Pbkdf2ParolaHasher(iterasyon: 1_000));
 
             // Arka plan servisleri testlerde çalışmaz (aynı bellek veritabanına paralel yazmasın, sonuç saate bağlı olmasın).
-            foreach (var tip in new[] { typeof(yaslibakimapp.Servisler.KacirilanHatirlatmaServisi), typeof(yaslibakimapp.Servisler.BildirimGondericiServisi) })
+            foreach (var tip in new[] { typeof(yaslibakimapp.Servisler.KacirilanHatirlatmaServisi), typeof(yaslibakimapp.Servisler.BildirimGondericiServisi), typeof(yaslibakimapp.Servisler.SessizlikKontrolServisi), typeof(yaslibakimapp.Servisler.AktiviteAnalizServisi) })
                 services.Remove(services.Single(d => d.ImplementationType == tip));
 
             // Harici servisler (ntfy, Nominatim) testte sahteleriyle değişir: testler internete çıkmaz.
@@ -48,6 +49,8 @@ public class UygulamaFabrikasi : WebApplicationFactory<Program>
             services.AddSingleton<IBildirimKanali>(Kanal);
             services.RemoveAll<IKonumServisi>();
             services.AddSingleton<IKonumServisi>(Konum);
+            services.RemoveAll<YasliBakim.Business.YapayZeka.IYapayZekaAnalizcisi>();
+            services.AddSingleton<YasliBakim.Business.YapayZeka.IYapayZekaAnalizcisi>(YapayZeka);
         });
     }
 

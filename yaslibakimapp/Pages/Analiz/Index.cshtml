@@ -1,0 +1,129 @@
+@page
+@model yaslibakimapp.Pages.Analiz.IndexModel
+@using YasliBakim.Entities.Enums
+@{
+    ViewData["Title"] = "Aktivite analizi";
+    string Rozet(RiskDuzeyi d) => d switch
+    {
+        RiskDuzeyi.Yuksek => "text-bg-danger",
+        RiskDuzeyi.Orta => "text-bg-warning",
+        RiskDuzeyi.Dusuk => "text-bg-info",
+        _ => "text-bg-secondary",
+    };
+}
+
+<h1 class="h3">Aktivite analizi</h1>
+
+@if (Model.Mesaj is not null)
+{
+    <div class="alert alert-success" role="status">@Model.Mesaj</div>
+}
+@if (Model.Hata is not null)
+{
+    <div class="alert alert-warning" role="alert">@Model.Hata</div>
+}
+
+<p>
+    Her yaşlının son 7 günü önceki 7 günle karşılaştırılır: ilaç uyumu, ağrı, ruh hali, aktivite süresi ve durum bildirme sıklığı.
+    Analiz günde bir kez kendiliğinden yapılır; <strong>Şimdi analiz et</strong> ile hemen yaptırabilirsiniz.
+    Sonuç <strong>Orta</strong> ya da <strong>Yüksek</strong> ise Genel Bakış'ta "Aktivite örüntüsü değişti" olayı açılır.
+</p>
+<div class="alert @(Model.YapayZekaEtkin ? "alert-info" : "alert-secondary")" role="note">
+    @if (Model.YapayZekaEtkin)
+    {
+        <span>Yapay zekâ bileşeni <strong>açık</strong>: modele yalnızca sayısal özet gider (ad, telefon, adres, not gitmez). Modelin kararı kuralla birleştirilir ve kuraldan en çok bir düzey farklı olabilir.</span>
+    }
+    else
+    {
+        <span>Yapay zekâ bileşeni <strong>kapalı</strong> (API anahtarı tanımlı değil). Analiz yalnızca sabit kurallarla yapılıyor.</span>
+    }
+    Bu bir erken uyarıdır, tıbbi değerlendirme değildir.
+</div>
+
+@if (Model.Satirlar.Count == 0)
+{
+    <p class="text-muted">Size atanmış yaşlı yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Yaşlı</th>
+                    <th scope="col">Sonuç</th>
+                    <th scope="col">Gerekçeler ve öneri</th>
+                    <th scope="col">Kaynak</th>
+                    <th scope="col"><span class="visually-hidden">İşlem</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Satirlar)
+                {
+                    var a = s.SonAnaliz;
+                    <tr>
+                        <td>
+                            <a asp-page="/Yaslilar/Detay" asp-route-id="@s.Yasli.Id">@s.Yasli.Ad @s.Yasli.Soyad</a>
+                            @if (a is not null)
+                            {
+                                <div class="small text-muted">@a.AnalizZamani.ToString("dd.MM.yyyy HH:mm")</div>
+                            }
+                        </td>
+                        <td>
+                            @if (a is null)
+                            {
+                                <span class="text-muted">Henüz analiz yok</span>
+                            }
+                            else
+                            {
+                                <span class="badge @Rozet(a.SonucDuzeyi)">@a.SonucDuzeyi.GorunenAd()</span>
+                                @if (a.OlayId is not null)
+                                {
+                                    <div class="small"><a asp-page="/Index" asp-route-FiltreTur="@OlayTuru.AktiviteOruntusu">Olay açıldı</a></div>
+                                }
+                            }
+                        </td>
+                        <td class="small">
+                            @if (a?.Gerekceler is not null)
+                            {
+                                <ul class="mb-1 ps-3">
+                                    @foreach (var g in a.Gerekceler.Split('\n'))
+                                    {
+                                        <li>@g</li>
+                                    }
+                                </ul>
+                            }
+                            else if (a is not null)
+                            {
+                                <span class="text-muted">Belirgin değişiklik yok.</span>
+                            }
+                            @if (a?.Oneri is not null)
+                            {
+                                <div><strong>Öneri:</strong> @a.Oneri</div>
+                            }
+                        </td>
+                        <td class="small">
+                            @if (a is not null)
+                            {
+                                <span>@a.Kaynak.GorunenAd()</span>
+                                @if (a.YapayZekaDuzeyi is { } yz && yz != a.SonucDuzeyi)
+                                {
+                                    <div class="text-muted">Model: @yz.GorunenAd(), kural: @a.KuralDuzeyi.GorunenAd()</div>
+                                }
+                                @if (a.Hata is not null)
+                                {
+                                    <div class="text-muted">Neden: @a.Hata</div>
+                                }
+                            }
+                        </td>
+                        <td>
+                            <form method="post" asp-page-handler="Analiz" asp-route-yasliId="@s.Yasli.Id">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Şimdi analiz et</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

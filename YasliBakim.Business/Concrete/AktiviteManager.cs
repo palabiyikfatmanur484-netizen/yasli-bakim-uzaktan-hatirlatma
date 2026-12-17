@@ -190,3 +190,4 @@ public class AktiviteManager : IAktiviteService
         return metin.Length > 500 ? metin[..497] + "..." : metin;
     }
 }
+

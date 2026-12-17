@@ -106,4 +106,78 @@ public class OlayTestleri : IDisposable
     {
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _olay.CozulduIsaretleAsync(9999, _bakiciId));
     }
+
+    // ---------- Hafta 9: toplu kapatma ve filtre ----------
+
+    private Olay OlayEkle(int yasliId, OlayTuru tur, OlaySeviyesi seviye)
+    {
+        var olay = new Olay { YasliId = yasliId, Tur = tur, Seviye = seviye, Aciklama = "test", OlusmaZamani = Bugun1000 };
+        _db.Context.Olaylar.Add(olay);
+        _db.Context.SaveChanges();
+        return olay;
+    }
+
+    private int BaskaYasliEkle()
+    {
+        var y = new Yasli { Ad = "Başka", Soyad = "Yaşlı", DogumTarihi = new DateOnly(1945, 1, 1) };
+        _db.Context.Yaslilar.Add(y);
+        _db.Context.SaveChanges();
+        return y.Id;
+    }
+
+    [Fact]
+    public async Task TopluCoz_SecilenleriTekSeferdeKapatir_ZatenCozulmusuAtlar()
+    {
+        var a = OlayEkle(_yasliId, OlayTuru.KacirilanHatirlatma, OlaySeviyesi.Yuksek);
+        var b = OlayEkle(_yasliId, OlayTuru.Sessizlik, OlaySeviyesi.Yuksek);
+        var c = OlayEkle(_yasliId, OlayTuru.Anomali, OlaySeviyesi.Orta);
+        await _olay.CozulduIsaretleAsync(c.Id, _bakiciId);
+        _saat.IleriAl(TimeSpan.FromMinutes(30));
+
+        var sayi = await _olay.TopluCozAsync([a.Id, b.Id, c.Id, a.Id], _bakiciId);   // tekrar eden Id bir kez sayılır
+
+        Assert.Equal(2, sayi);
+        Assert.All(new[] { a, b }, o => Assert.Equal((OlayDurumu.Cozuldu, _bakiciId, Bugun1000.AddMinutes(30)),
+            (o.Durum, o.IlgilenenBakiciId, o.CozulmeZamani)));
+        Assert.Equal(Bugun1000, c.CozulmeZamani);                          // önceden çözülmüş olanın zamanı değişmez
+    }
+
+    [Fact]
+    public async Task TopluCoz_BirOlayBileAtanmamisYasliyaAitseHicbiriKapanmaz()
+    {
+        var kendi = OlayEkle(_yasliId, OlayTuru.KacirilanHatirlatma, OlaySeviyesi.Yuksek);
+        var yabanci = OlayEkle(BaskaYasliEkle(), OlayTuru.AcilButon, OlaySeviyesi.Kritik);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _olay.TopluCozAsync([kendi.Id, yabanci.Id], _bakiciId));
+
+        Assert.Equal((OlayDurumu.Acik, OlayDurumu.Acik), (kendi.Durum, yabanci.Durum));
+    }
+
+    [Fact]
+    public async Task TopluCoz_BosListeSinirAsimiVeOlmayanOlayReddedilir()
+    {
+        var olay = OlayEkle(_yasliId, OlayTuru.Anomali, OlaySeviyesi.Orta);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _olay.TopluCozAsync([], _bakiciId));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _olay.TopluCozAsync(Enumerable.Range(1, YasliBakim.Business.Kurallar.AnomaliKurallari.TopluKapatmaSiniri + 1).ToList(), _bakiciId));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _olay.TopluCozAsync([olay.Id, 9999], _bakiciId));
+        Assert.Equal(OlayDurumu.Acik, olay.Durum);
+    }
+
+    [Fact]
+    public async Task AcikOlaylar_TurSeviyeVeYasliFiltresi_SahiplikFiltresininUstuneEklenir()
+    {
+        var baskaYasliId = BaskaYasliEkle();
+        OlayEkle(_yasliId, OlayTuru.Sessizlik, OlaySeviyesi.Yuksek);
+        OlayEkle(_yasliId, OlayTuru.Anomali, OlaySeviyesi.Orta);
+        OlayEkle(_yasliId, OlayTuru.AcilButon, OlaySeviyesi.Kritik);
+        OlayEkle(baskaYasliId, OlayTuru.Sessizlik, OlaySeviyesi.Yuksek);
+
+        Assert.Equal(2, (await _olay.AcikOlaylarAsync(tur: OlayTuru.Sessizlik)).Count);                        // yönetici: hepsi
+        Assert.Single(await _olay.AcikOlaylarAsync(_bakiciId, tur: OlayTuru.Sessizlik));                        // bakıcı: yalnızca kendi yaşlısı
+        Assert.Equal(2, (await _olay.AcikOlaylarAsync(_bakiciId, enAzSeviye: OlaySeviyesi.Yuksek)).Count);     // Yüksek + Kritik
+        Assert.Equal(3, (await _olay.AcikOlaylarAsync(_bakiciId, yasliId: _yasliId)).Count);
+        Assert.Empty(await _olay.AcikOlaylarAsync(_bakiciId, yasliId: baskaYasliId));                           // adres çubuğuyla başkasının yaşlısı: boş
+    }
 }
