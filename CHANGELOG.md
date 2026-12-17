@@ -3,6 +3,22 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 `0.x` sürümleri ilk geliştirme aşamasıdır: veri modeli ve arayüz henüz kararlı değildir.
 
+## [0.5.0] - 2026-12-17 (Hafta 12: Bakım raporu ve bildirimler)
+
+### Eklendi
+- **Dönemsel bakım raporu** (`/Rapor`, yönetici ve bakıcı): son 7 / 30 / 90 gün; ilaç ve hatırlatma uyumu, ortalama ağrı ve ruh hali, günlük aktivite, olay sayıları, ortanca tepki ve çözülme süresi; hepsi önceki aynı uzunluktaki dönemle karşılaştırmalı.
+- **Grafikler** (sunucuda üretilen SVG, JavaScript yok): günlük ilaç uyumu, ağrı, ruh hali (çizgi), aktivite dakikası (sütun), olay ve aktivite türleri (yatay çubuk). Eksik gün boşluk olarak çizilir; her grafiğin tablo karşılığı var.
+- **Verinin sınırları** uyarıları: kayıtsız gün sayısı, planlanmış doz yokluğu, karşılaştırılamayan önceki dönem, tepki süresine girmeyen olaylar.
+- **Bildirim geçmişi** (`/Bildirimler`): yaşlı, durum, tarih süzgeci; sayfalama; tekrar (yükseltme) rozeti.
+- **Dışa aktarma:** rapor ve bildirim geçmişi CSV (`;`, UTF-8 BOM, formül enjeksiyonu koruması); rapor için yazdırma / PDF görünümü.
+- **Zamanlanmış temizlik:** `BildirimTemizlikServisi` her gün 180 günden eski, işlemi bitmiş bildirimleri siler.
+- `Olay.GorulmeZamani` (ilk tepki anı); migration `BakimRaporu` (`CK_Olay_GorulmeZamani`, `IX_Bildirim_Olusturma`).
+- 43 yeni test (toplam 322): hesaplar ve sınırlar, eksik veri, CSV, SVG, saklama, sahiplik, sayfalama, sayfalar, uçtan uca Hafta 12 adımı.
+- Doküman: [docs/BakimRaporu.md](docs/BakimRaporu.md).
+
+### Düzeltildi
+- Bildirim kayıtlarının oluşturulma zamanı uygulama saati (`TimeProvider`) yerine `DateTime.Now` ile yazılıyordu.
+
 ## [0.4.0] - 2026-12-17 (Hafta 11: İleri modül – yakın paneli ve acil durum)
 
 ### Eklendi
@@ -81,6 +97,7 @@ Hafta 3–8 çalışmalarının entegre edilmiş ilk çalışan sürümü.
 - Acil butona art arda basmak her seferinde yeni kritik alarm açıyordu; 5 dakika içinde açık acil olay varsa yenisi açılmaz.
 - Acil olay ve çözülme zamanı uygulama saatinden bağımsız `DateTime.Now` ile yazılıyordu.
 
+[0.5.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.5.0
 [0.4.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.4.0
 [0.3.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.3.0
 [0.2.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.2.0

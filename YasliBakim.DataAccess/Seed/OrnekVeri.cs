@@ -128,9 +128,9 @@ public static class OrnekVeri
 
         var olaylar = new List<Olay>
         {
-            new() { Yasli = hasan,  AktiviteKaydi = atlananIlac, IlgilenenBakici = murat, Tur = OlayTuru.KacirilanHatirlatma, Seviye = OlaySeviyesi.Yuksek, Aciklama = "Donepezil dozu atlandı.", OlusmaZamani = atlananIlac.KayitZamani, Durum = OlayDurumu.Goruldu },
+            new() { Yasli = hasan,  AktiviteKaydi = atlananIlac, IlgilenenBakici = murat, Tur = OlayTuru.KacirilanHatirlatma, Seviye = OlaySeviyesi.Yuksek, Aciklama = "Donepezil dozu atlandı.", OlusmaZamani = atlananIlac.KayitZamani, Durum = OlayDurumu.Goruldu, GorulmeZamani = atlananIlac.KayitZamani.AddMinutes(45) },
             new() { Yasli = mehmet, AktiviteKaydi = mehmetKotu,  IlgilenenBakici = null,  Tur = OlayTuru.Anomali,             Seviye = OlaySeviyesi.Orta,   Aciklama = "Ruh hali 'Kötü' bildirildi: nefes darlığı.", OlusmaZamani = mehmetKotu.KayitZamani, Durum = OlayDurumu.Acik },
-            new() { Yasli = ayse,   AktiviteKaydi = null,        IlgilenenBakici = elif,  Tur = OlayTuru.AcilButon,           Seviye = OlaySeviyesi.Kritik, Aciklama = "Acil butona basıldı (düşme). Yakını aradı, sorun yok.", OlusmaZamani = DateTime.Today.AddDays(-5).AddHours(15), Durum = OlayDurumu.Cozuldu, CozulmeZamani = DateTime.Today.AddDays(-5).AddHours(15).AddMinutes(20) },
+            new() { Yasli = ayse,   AktiviteKaydi = null,        IlgilenenBakici = elif,  Tur = OlayTuru.AcilButon,           Seviye = OlaySeviyesi.Kritik, Aciklama = "Acil butona basıldı (düşme). Yakını aradı, sorun yok.", OlusmaZamani = DateTime.Today.AddDays(-5).AddHours(15), Durum = OlayDurumu.Cozuldu, CozulmeZamani = DateTime.Today.AddDays(-5).AddHours(15).AddMinutes(20), GorulmeZamani = DateTime.Today.AddDays(-5).AddHours(15).AddMinutes(4) },
         };
 
         context.Yaslilar.AddRange(ayse, mehmet, fatma, hasan, zeynep);

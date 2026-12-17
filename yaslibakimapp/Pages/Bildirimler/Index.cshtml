@@ -1,0 +1,117 @@
+@page
+@model yaslibakimapp.Pages.Bildirimler.IndexModel
+@using YasliBakim.Entities.Enums
+@{
+    ViewData["Title"] = "Bildirim geçmişi";
+    string DurumRozeti(BildirimDurumu d) => d switch
+    {
+        BildirimDurumu.Gonderildi => "text-bg-success",
+        BildirimDurumu.Basarisiz => "text-bg-danger",
+        BildirimDurumu.Bekliyor => "text-bg-warning",
+        _ => "text-bg-secondary",
+    };
+}
+
+<h1 class="h3">Bildirim geçmişi</h1>
+<p class="text-muted">
+    Yakınlara giden telefon bildirimleri: hangi olay için, kime, ne zaman, ulaştı mı. Kayıtlar @Model.SaklamaGun gün saklanır,
+    sonra kendiliğinden silinir (olayın kendisi silinmez).
+</p>
+
+<form method="get" class="row g-2 align-items-end mb-3" aria-label="Bildirim süzgeci">
+    <div class="col-sm-6 col-md-3">
+        <label for="YasliId" class="form-label">Yaşlı</label>
+        <select id="YasliId" name="YasliId" class="form-select">
+            <option value="">Hepsi</option>
+            @foreach (var y in Model.Yaslilar)
+            {
+                <option value="@y.Id" selected="@(y.Id == Model.YasliId)">@y.Ad @y.Soyad</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+        <label for="Durum" class="form-label">Durum</label>
+        <select id="Durum" name="Durum" class="form-select">
+            <option value="">Hepsi</option>
+            @foreach (var d in Enum.GetValues<BildirimDurumu>())
+            {
+                <option value="@d" selected="@(d == Model.Durum)">@d.GorunenAd()</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+        <label for="Baslangic" class="form-label">Başlangıç</label>
+        <input type="date" id="Baslangic" name="Baslangic" class="form-control" value="@Model.Baslangic?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-sm-6 col-md-2">
+        <label for="Bitis" class="form-label">Bitiş</label>
+        <input type="date" id="Bitis" name="Bitis" class="form-control" value="@Model.Bitis?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Süz</button>
+        <a class="btn btn-outline-secondary" asp-page="/Bildirimler/Index">Temizle</a>
+    </div>
+</form>
+
+@if (Model.Hata is not null)
+{
+    <div class="alert alert-warning" role="alert">@Model.Hata</div>
+}
+else if (Model.Sonuc is { } s)
+{
+    var csvRota = Model.Rota();
+    csvRota.Remove("Sayfa");
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <p class="mb-0" role="status" id="bildirim-sayisi">@s.Toplam bildirim</p>
+        <a class="btn btn-outline-secondary btn-sm" asp-page-handler="Csv" asp-all-route-data="csvRota">CSV indir</a>
+    </div>
+    @if (s.Toplam == 0)
+    {
+        <p class="text-muted">Bu süzgece uyan bildirim yok.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle rakamlar">
+                <caption class="visually-hidden">Bildirim geçmişi, sayfa @s.Sayfa / @s.SayfaSayisi</caption>
+                <thead><tr><th scope="col">Planlandı</th><th scope="col">Yaşlı</th><th scope="col">Olay</th><th scope="col">Alıcı</th><th scope="col">Durum</th><th scope="col">Gönderildi</th><th scope="col">Deneme</th></tr></thead>
+                <tbody>
+                    @foreach (var b in s.Kayitlar)
+                    {
+                        <tr>
+                            <td>@b.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@b.Olay.Yasli.Ad @b.Olay.Yasli.Soyad</td>
+                            <td>
+                                @b.Olay.Tur.GorunenAd() <span class="text-muted small">(@b.Olay.Seviye.GorunenAd())</span>
+                                @if (b.YukseltmeMi)
+                                {
+                                    <span class="badge text-bg-danger ms-1">Tekrar</span>
+                                }
+                            </td>
+                            <td>@(b.Bakici is null ? "(silinmiş kullanıcı)" : $"{b.Bakici.Ad} {b.Bakici.Soyad}")</td>
+                            <td>
+                                <span class="badge @DurumRozeti(b.Durum)">@b.Durum.GorunenAd()</span>
+                                @if (b.Hata is not null)
+                                {
+                                    <div class="small text-muted">@b.Hata</div>
+                                }
+                            </td>
+                            <td>@(b.GonderimZamani?.ToString("dd.MM.yyyy HH:mm") ?? "—")</td>
+                            <td>@b.DenemeSayisi</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (s.SayfaSayisi > 1)
+        {
+            <nav aria-label="Sayfalar">
+                <ul class="pagination">
+                    <li class="page-item @(s.Sayfa <= 1 ? "disabled" : "")"><a class="page-link" asp-all-route-data="@Model.Rota(s.Sayfa - 1)">Önceki</a></li>
+                    <li class="page-item active" aria-current="page"><span class="page-link">@s.Sayfa / @s.SayfaSayisi</span></li>
+                    <li class="page-item @(s.Sayfa >= s.SayfaSayisi ? "disabled" : "")"><a class="page-link" asp-all-route-data="@Model.Rota(s.Sayfa + 1)">Sonraki</a></li>
+                </ul>
+            </nav>
+        }
+    }
+}

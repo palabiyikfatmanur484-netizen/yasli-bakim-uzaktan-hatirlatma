@@ -22,6 +22,8 @@ public interface IOlayRepository : IGenericRepository<Olay>
 
     // Hafta 11 – yakın paneli: yaşlı başına çözülmemiş olay sayısı, en yüksek seviye ve açık acil olay olup olmadığı.
     Task<List<AcikOlayOzeti>> GetAcikOlayOzetiAsync(int? bakiciId);
+    // Hafta 12 – bakım raporu: yaşlının oluşma zamanı [baslangic, bitis) aralığındaki tüm olayları (salt okunur).
+    Task<List<Olay>> GetDonemOlaylariAsync(int yasliId, DateTime baslangic, DateTime bitis);
 }
 
 public record AcikOlayOzeti(int YasliId, int Sayi, OlaySeviyesi EnYuksekSeviye, bool AcilVar);

@@ -29,4 +29,7 @@ public interface IBildirimService
     // Yakının "bu seviyeden itibaren bildir" tercihi. Geçersiz değer ArgumentException.
     Task<OlaySeviyesi> TercihGetirAsync(int bakiciId);
     Task TercihGuncelleAsync(int bakiciId, OlaySeviyesi enAzSeviye);
+
+    // Hafta 12: saklama süresini (BildirimKurallari.SaklamaSuresi) aşan, işlemi bitmiş bildirimleri siler.
+    Task<int> EskiBildirimleriTemizleAsync();
 }

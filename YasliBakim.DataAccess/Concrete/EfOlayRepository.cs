@@ -71,4 +71,11 @@ public class EfOlayRepository : EfGenericRepository<Olay>, IOlayRepository
             .GroupBy(o => o.YasliId)
             .Select(g => new { YasliId = g.Key, Son = g.Max(o => o.OlusmaZamani) })
             .ToDictionaryAsync(x => x.YasliId, x => x.Son);
+
+    // IX_Olay_Yasli_Zaman indeksini kullanır.
+    public Task<List<Olay>> GetDonemOlaylariAsync(int yasliId, DateTime baslangic, DateTime bitis) =>
+        _dbSet.Where(o => o.YasliId == yasliId && o.OlusmaZamani >= baslangic && o.OlusmaZamani < bitis)
+            .OrderBy(o => o.OlusmaZamani)
+            .AsNoTracking()
+            .ToListAsync();
 }

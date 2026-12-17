@@ -2,7 +2,7 @@
 
 Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatırlatan; günlük durumlarını kaydeden ve olağan dışı bir durumda (kaçırılan ilaç, acil buton vb.) yakınlarını bilgilendiren web uygulaması.
 
-> **Durum:** Hafta 11: **`v0.4.0`, Yakın paneli ve acil durum modülü.** Her yaşlı için durum kartı, açık olay rozeti, kendiliğinden yenilenen panel; görülmeyen acil olayın 5 dakika sonra tüm yakınlara yeniden bildirilmesi ve yakın başına bildirim tercihi. Ayrıntı: [docs/YakinPaneli.md](docs/YakinPaneli.md) · Önceki hafta: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
+> **Durum:** Hafta 12: **`v0.5.0`, Bakım raporu ve bildirimler.** Son 7/30/90 günün göstergeleri (ilaç uyumu, ağrı, ruh hali, aktivite, olaylar, tepki süresi) önceki dönemle karşılaştırmalı; grafikler, eksik veri uyarıları, bildirim geçmişi, CSV ve yazdırma; saklama süresi temizliği. Ayrıntı: [docs/BakimRaporu.md](docs/BakimRaporu.md) · Önceki hafta: [docs/YakinPaneli.md](docs/YakinPaneli.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Modüller
 
@@ -14,6 +14,7 @@ Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatı
 | Anomali bildirimi | Kaçırılan hatırlatma, kötü gün, uzun sessizlik, art arda kaçırılan doz (Hafta 10) |
 | Aktivite analizi (yapay zekâ) | Haftalık örüntü değişikliği: kural + Claude API, çıktı doğrulama, kurala yedekleme (Hafta 10) |
 | Yakın paneli | Yaşlı başına durum kartı, açık olay rozeti, otomatik yenileme, bildirim tercihi (Hafta 11) |
+| Bakım raporu | Dönemsel rapor, grafikler, önceki dönemle karşılaştırma, bildirim geçmişi, CSV (Hafta 12) |
 | Acil buton | Tek tıkla yakınlara acil durum bildirimi; konum ve telefona anlık bildirim (Hafta 9); 5 dk görülmezse yeniden bildirim (Hafta 11) |
 
 ## Teknolojiler
@@ -37,6 +38,7 @@ Katmanlı mimari: **Sunum** (`yaslibakimapp`) → **İş** (`YasliBakim.Business
 - Ara sürüm, entegrasyon, demo senaryosu: [docs/AraSurum.md](docs/AraSurum.md)
 - Harici API entegrasyonu (konum, bildirim): [docs/Entegrasyon.md](docs/Entegrasyon.md)
 - Yakın paneli ve acil durum modülü: [docs/YakinPaneli.md](docs/YakinPaneli.md)
+- Bakım raporu, grafikler, bildirim geçmişi: [docs/BakimRaporu.md](docs/BakimRaporu.md)
 - Yapay zekâ bileşeni: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md) · Anomali: [docs/Anomali.md](docs/Anomali.md)
 - İlerleme raporu: [docs/IlerlemeRaporu.md](docs/IlerlemeRaporu.md) · Yapay zekâ kullanım günlüğü: [docs/YapayZekaGunlugu.md](docs/YapayZekaGunlugu.md)
 
@@ -74,7 +76,7 @@ Ayrıntı: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md#çalıştırma)
 `yonetici@ornek.test` (Yönetici), `selin@ornek.test` (Bakıcı), `ayse@ornek.test` (Yaşlı). Tam liste: [docs/Guvenlik.md](docs/Guvenlik.md#demo-hesapları-yalnızca-geliştirme-ortamı).
 
 ```bash
-dotnet test YasliBakim.slnx      # 279 test: birim, CRUD/kısıt, rol/sahiplik, harici API ve yapay zekâ (sahte HTTP / sahte model), sayfa ve uçtan uca senaryo
+dotnet test YasliBakim.slnx      # 322 test: birim, CRUD/kısıt, rol/sahiplik, harici API ve yapay zekâ (sahte HTTP / sahte model), sayfa ve uçtan uca senaryo
 dotnet test YasliBakim.slnx --filter UctanUcaTestleri   # yalnızca demo senaryosu
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular.sql   # örnek sorgular
 ```
@@ -92,7 +94,7 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular
 | 9 | Harici API entegrasyonu: konum / bildirim (`v0.2.0`) | ✅ |
 | 10 | Yapay zekâ bileşeni: aktivite anomali tespiti (`v0.3.0`) | ✅ |
 | 11 | İleri modül: yakın paneli ve acil durum (`v0.4.0`) | ✅ |
-| 12 | Raporlama / bildirimler: bakım raporu | ⏳ |
+| 12 | Raporlama / bildirimler: bakım raporu (`v0.5.0`) | ✅ |
 | 13 | Test ve hata ayıklama | ⏳ |
 | 14 | Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı | ⏳ |
 | 15 | Final entegrasyon ve savunma hazırlığı | ⏳ |

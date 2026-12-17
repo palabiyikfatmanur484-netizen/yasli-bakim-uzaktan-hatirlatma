@@ -300,6 +300,43 @@ public class UctanUcaTestleri : IClassFixture<UygulamaFabrikasi>
     }
 
     [Fact]
+    public async Task Hafta12_AcilBildirimiGecmisteGorunur_RaporTepkiSuresiniVeGrafikleriGosterir_CsvIndirilir()
+    {
+        var ayseId = YasliId("Ayşe");
+
+        // 0) Elif telefonunun bildirim konusunu tanımlar (örnek veride tanımlı değil).
+        var elif = await GirisliAsync("elif@ornek.test");
+        Assert.Equal(HttpStatusCode.Redirect, (await FormGonderAsync(elif, "/Hesap/Bildirim", "/Hesap/Bildirim?handler=Kaydet",
+            new() { ["Konu"] = "elif-uctan-uca-12" })).StatusCode);
+
+        // 1) Ayşe acil butona basar; arka plan turu bildirimleri gönderir (sahte ntfy).
+        var ayse = await GirisliAsync("ayse@ornek.test");
+        Assert.Equal(HttpStatusCode.Redirect, (await FormGonderAsync(ayse, "/Panelim", "/Panelim?handler=Acil", new())).StatusCode);
+        var acilId = _fabrika.Sorgula(c => c.Olaylar.Where(o => o.YasliId == ayseId && o.Tur == OlayTuru.AcilButon).Max(o => o.Id));
+        using (var scope = _fabrika.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<YasliBakim.Business.Abstract.IBildirimService>().BekleyenleriGonderAsync();
+
+        // 2) Elif "Gördüm" der: ilk tepki zamanı yazılır.
+        Assert.Equal(HttpStatusCode.Redirect, (await FormGonderAsync(elif, "/", "/?handler=Goruldu", new() { ["olayId"] = acilId.ToString() })).StatusCode);
+        Assert.NotNull(_fabrika.Sorgula(c => c.Olaylar.Single(o => o.Id == acilId).GorulmeZamani));
+
+        // 3) Bildirim geçmişinde bu olayın bildirimleri "Gönderildi" olarak görünür; CSV'de de var.
+        var gecmis = await SayfaMetniAsync(elif, $"/Bildirimler?YasliId={ayseId}&Durum=Gonderildi");
+        Assert.Contains("Acil buton", gecmis);
+        Assert.Contains("Gönderildi", gecmis);
+        Assert.Contains("Acil buton;Kritik;", await elif.GetStringAsync($"/Bildirimler?handler=Csv&YasliId={ayseId}"));
+
+        // 4) Bakım raporu: olay sayısı ve ortanca tepki süresi hesaplanmış, grafikler ve veri sınırları görünür.
+        var rapor = await SayfaMetniAsync(elif, $"/Rapor?YasliId={ayseId}&Gun=7");
+        Assert.Contains("Ortanca tepki süresi", rapor);
+        Assert.DoesNotMatch(@"Ortanca tepki süresi</div>\s*<div class=""fs-2 fw-semibold"">—", rapor);
+        Assert.Contains("<svg class=\"grafik\"", rapor);
+        Assert.Contains("Verinin sınırları", rapor);
+        var csv = await elif.GetStringAsync($"/Rapor?handler=Csv&YasliId={ayseId}&Gun=7");
+        Assert.Matches(@"Olay sayısı;[1-9]\d*;", csv);
+    }
+
+    [Fact]
     public async Task SurumSayfaAltindaGorunur()
     {
         var html = await _fabrika.IstemciOlustur().GetStringAsync("/Hesap/Giris");

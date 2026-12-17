@@ -23,6 +23,9 @@ public class Olay : BaseEntity
     public DateTime OlusmaZamani { get; set; } = DateTime.Now;
     public OlayDurumu Durum { get; set; } = OlayDurumu.Acik;
     public DateTime? CozulmeZamani { get; set; }
+    // Hafta 12 – raporlama: bir yakının olaya ilk tepki verdiği an ("Gördüm" ya da doğrudan "Çözüldü").
+    // Tepki süresi = GorulmeZamani - OlusmaZamani. Hafta 12'den önceki olaylarda boştur (rapor bunları tepki süresine katmaz).
+    public DateTime? GorulmeZamani { get; set; }
 
     // Hafta 9 – konum: acil butona basıldığı anda tarayıcıdan alınan konum (izin verilmezse / alınamazsa boş).
     public double? Enlem { get; set; }

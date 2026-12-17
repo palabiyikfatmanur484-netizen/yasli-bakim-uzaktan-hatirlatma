@@ -21,4 +21,33 @@ public class EfBildirimRepository : EfGenericRepository<Bildirim>, IBildirimRepo
             .OrderBy(b => b.SonrakiDenemeZamani)
             .Take(enFazla)
             .ToListAsync();
+
+    public async Task<(List<Bildirim> Kayitlar, int Toplam)> GetGecmisAsync(BildirimSorgusu sorgu, IReadOnlyCollection<int>? yasliIdler, int atla, int al)
+    {
+        var q = _dbSet.AsQueryable();
+        if (yasliIdler is not null)
+            q = q.Where(b => yasliIdler.Contains(b.Olay.YasliId));
+        if (sorgu.YasliId is { } yasliId)
+            q = q.Where(b => b.Olay.YasliId == yasliId);
+        if (sorgu.Durum is { } durum)
+            q = q.Where(b => b.Durum == durum);
+        if (sorgu.Baslangic is { } bas)
+            q = q.Where(b => b.OlusturmaTarihi >= bas);
+        if (sorgu.Bitis is { } bit)
+            q = q.Where(b => b.OlusturmaTarihi < bit);
+
+        var toplam = await q.CountAsync();
+        var kayitlar = await q
+            .Include(b => b.Olay).ThenInclude(o => o.Yasli)
+            .Include(b => b.Bakici)
+            .OrderByDescending(b => b.OlusturmaTarihi).ThenByDescending(b => b.Id)
+            .Skip(atla).Take(al)
+            .AsNoTracking()
+            .ToListAsync();
+        return (kayitlar, toplam);
+    }
+
+    // Tek SQL DELETE (nesneler belleğe alınmaz). Bekleyen bildirim ne kadar eski olursa olsun silinmez.
+    public Task<int> EskileriSilAsync(DateTime sinir) =>
+        _dbSet.Where(b => b.OlusturmaTarihi < sinir && b.Durum != BildirimDurumu.Bekliyor).ExecuteDeleteAsync();
 }

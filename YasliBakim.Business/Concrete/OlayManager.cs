@@ -67,7 +67,7 @@ public class OlayManager : IOlayService
         // Hafta 9: yaşlıya atanmış her yakın için bir bildirim "giden kutusuna" yazılır. Olayla aynı SaveChanges'ta:
         // ya ikisi birden kaydedilir ya hiçbiri. Gönderimi arka plan servisi yapar; bu istek harici servisi beklemez.
         foreach (var yb in await _yasliBakiciRepository.GetAllAsync(yb => yb.YasliId == yasliId))
-            olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi });
+            olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi, OlusturmaTarihi = simdi });
         olay.BildirimPlanlandi = true;   // Hafta 11: acilde tercih yok, her yakına gider; planlayıcı bu olayı atlar.
 
         await _repository.AddAsync(olay);
@@ -90,6 +90,7 @@ public class OlayManager : IOlayService
 
         olay.Durum = OlayDurumu.Goruldu;
         olay.IlgilenenBakiciId = bakiciId;
+        IlkTepkiyiYaz(olay, Simdi);
         await _repository.SaveAsync();
     }
 
@@ -139,7 +140,13 @@ public class OlayManager : IOlayService
         olay.IlgilenenBakiciId ??= bakiciId;
         // CK_Olay_Cozulme: çözülme zamanı oluşma zamanından önce olamaz (saat farkına karşı).
         olay.CozulmeZamani = simdi < olay.OlusmaZamani ? olay.OlusmaZamani : simdi;
+        IlkTepkiyiYaz(olay, simdi);
     }
+
+    // Hafta 12: tepki süresi raporu için ilk tepki anı. İkinci yakının "Gördüm"ü ilk tepkiyi değiştirmez.
+    // CK_Olay_Gorulme: oluşma zamanından önce olamaz (saat farkına karşı).
+    private static void IlkTepkiyiYaz(Olay olay, DateTime simdi) =>
+        olay.GorulmeZamani ??= simdi < olay.OlusmaZamani ? olay.OlusmaZamani : simdi;
 
     public async Task SilAsync(int id)
     {

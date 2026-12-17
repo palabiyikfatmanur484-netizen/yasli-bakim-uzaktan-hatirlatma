@@ -684,3 +684,40 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217220113_BakimRaporu'
+)
+BEGIN
+    ALTER TABLE [Olaylar] ADD [GorulmeZamani] datetime2 NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217220113_BakimRaporu'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [Olaylar] ADD CONSTRAINT [CK_Olay_GorulmeZamani] CHECK ([GorulmeZamani] IS NULL OR [GorulmeZamani] >= [OlusmaZamani])');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217220113_BakimRaporu'
+)
+BEGIN
+    CREATE INDEX [IX_Bildirim_Olusturma] ON [Bildirimler] ([OlusturmaTarihi]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261217220113_BakimRaporu'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261217220113_BakimRaporu', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

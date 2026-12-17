@@ -130,6 +130,9 @@ public class YasliBakimDbContext : DbContext
             {
                 t.HasCheckConstraint("CK_Olay_CozulmeZamani",
                     "[CozulmeZamani] IS NULL OR [CozulmeZamani] >= [OlusmaZamani]");
+                // Hafta 12: ilk tepki olaydan önce olamaz (tepki süresi raporu negatif çıkmasın).
+                t.HasCheckConstraint("CK_Olay_GorulmeZamani",
+                    "[GorulmeZamani] IS NULL OR [GorulmeZamani] >= [OlusmaZamani]");
                 // Hafta 9: konum ya hiç yok ya da enlem ve boylam birlikte, geçerli aralıkta.
                 t.HasCheckConstraint("CK_Olay_Konum",
                     "([Enlem] IS NULL AND [Boylam] IS NULL) OR " +
@@ -175,6 +178,8 @@ public class YasliBakimDbContext : DbContext
 
             // Arka plan servisinin sorgusu: bekleyen ve zamanı gelmiş bildirimler.
             e.HasIndex(x => new { x.Durum, x.SonrakiDenemeZamani }).HasDatabaseName("IX_Bildirim_Durum_Sonraki");
+            // Hafta 12: bildirim geçmişi (en yeni önce) ve saklama süresi temizliği bu sütuna göre sorgular.
+            e.HasIndex(x => x.OlusturmaTarihi).HasDatabaseName("IX_Bildirim_Olusturma");
         });
 
         // Hafta 10 – 1-N: Yasli -> AktiviteAnalizi; analiz olay açtıysa Olay -> AktiviteAnalizi (0..1)

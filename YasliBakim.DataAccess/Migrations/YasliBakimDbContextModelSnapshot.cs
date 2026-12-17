@@ -267,6 +267,9 @@ namespace YasliBakim.DataAccess.Migrations
 
                     b.HasIndex("OlayId");
 
+                    b.HasIndex("OlusturmaTarihi")
+                        .HasDatabaseName("IX_Bildirim_Olusturma");
+
                     b.HasIndex("Durum", "SonrakiDenemeZamani")
                         .HasDatabaseName("IX_Bildirim_Durum_Sonraki");
 
@@ -431,6 +434,9 @@ namespace YasliBakim.DataAccess.Migrations
                     b.Property<double?>("Enlem")
                         .HasColumnType("float");
 
+                    b.Property<DateTime?>("GorulmeZamani")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("IlgilenenBakiciId")
                         .HasColumnType("int");
 
@@ -476,6 +482,8 @@ namespace YasliBakim.DataAccess.Migrations
                     b.ToTable("Olaylar", null, t =>
                         {
                             t.HasCheckConstraint("CK_Olay_CozulmeZamani", "[CozulmeZamani] IS NULL OR [CozulmeZamani] >= [OlusmaZamani]");
+
+                            t.HasCheckConstraint("CK_Olay_GorulmeZamani", "[GorulmeZamani] IS NULL OR [GorulmeZamani] >= [OlusmaZamani]");
 
                             t.HasCheckConstraint("CK_Olay_Konum", "([Enlem] IS NULL AND [Boylam] IS NULL) OR ([Enlem] BETWEEN -90 AND 90 AND [Boylam] BETWEEN -180 AND 180)");
                         });

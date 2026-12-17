@@ -1,0 +1,232 @@
+@page
+@model yaslibakimapp.Pages.Rapor.IndexModel
+@using System.Globalization
+@using Microsoft.AspNetCore.Html
+@using YasliBakim.Business.Kurallar
+@using YasliBakim.Entities.Enums
+@using yaslibakimapp.Grafikler
+@{
+    ViewData["Title"] = "Bakım raporu";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var r = Model.Rapor;
+    string N(double? d, string bicim = "0.#") => d?.ToString(bicim, tr) ?? "—";
+    string RuhAdi(int deger) => ((RuhHali)deger).GorunenAd();
+}
+
+<h1 class="h3">Bakım raporu</h1>
+<p class="text-muted yazdir-gizle">
+    Seçilen dönemin özeti ve aynı uzunluktaki bir önceki dönemle karşılaştırma. Rapor her açılışta güncel kayıtlardan hesaplanır.
+</p>
+
+<form method="get" class="row g-2 align-items-end mb-3 yazdir-gizle" aria-label="Rapor seçimi">
+    <div class="col-sm-5 col-md-4">
+        <label for="YasliId" class="form-label">Yaşlı</label>
+        <select id="YasliId" name="YasliId" class="form-select">
+            @foreach (var y in Model.Yaslilar)
+            {
+                <option value="@y.Id" selected="@(y.Id == Model.YasliId)">@y.Ad @y.Soyad</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <fieldset>
+            <legend class="form-label fs-6">Dönem</legend>
+            <div class="btn-group" role="group">
+                @foreach (var g in BakimRaporuKurallari.Donemler)
+                {
+                    <input type="radio" class="btn-check" name="Gun" id="gun-@g" value="@g" checked="@(g == Model.Gun)" />
+                    <label class="btn btn-outline-primary" for="gun-@g">Son @g gün</label>
+                }
+            </div>
+        </fieldset>
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-primary">Göster</button></div>
+</form>
+
+@if (r is null)
+{
+    <div class="alert alert-secondary" role="status">Raporu görülebilecek yaşlı yok.</div>
+    return;
+}
+
+@{
+    var donemMetni = $"{r.Baslangic.ToString("d MMMM", tr)} – {r.Bitis.AddDays(-1).ToString("d MMMM yyyy", tr)}";
+    // Değişim: işaret + birim; renk "iyi yönde mi" sorusuna göre, ok ve metin rengi tek başına bırakmaz.
+    IHtmlContent Degisim(double? fark, bool artisIyi, string birim)
+    {
+        if (fark is not { } f)
+            return new HtmlString("<span class=\"text-muted\">önceki dönemle karşılaştırılamaz</span>");
+        if (f == 0)
+            return new HtmlString("<span class=\"text-muted\">önceki dönemle aynı</span>");
+        var iyi = f > 0 == artisIyi;
+        var metin = $"{(f > 0 ? "▲ +" : "▼ −")}{Math.Abs(f).ToString("0.#", tr)}{birim} önceki {r.Gun} güne göre ({(iyi ? "iyileşme" : "kötüleşme")})";
+        return new HtmlString($"<span class=\"{(iyi ? "text-success" : "text-danger")}\">{System.Net.WebUtility.HtmlEncode(metin)}</span>");
+    }
+}
+
+<section aria-labelledby="rapor-baslik" class="rapor">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+        <h2 id="rapor-baslik" class="h4 mb-0">@r.AdSoyad · son @r.Gun gün <small class="text-muted">(@donemMetni)</small></h2>
+        <div class="yazdir-gizle d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" asp-page-handler="Csv" asp-route-YasliId="@r.YasliId" asp-route-Gun="@r.Gun">CSV indir</a>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="yazdir">Yazdır / PDF</button>
+        </div>
+    </div>
+    <p class="small text-muted">Oluşturulma: @r.OlusturmaZamani.ToString("dd.MM.yyyy HH:mm", tr) · Kayıt olan gün: @r.Bu.KayitliGun / @r.Bu.ToplamGun (%@N(r.Bu.KapsamYuzde))</p>
+
+    @if (r.VeriUyarilari.Count > 0)
+    {
+        <div class="alert alert-warning" role="note" id="veri-uyarilari">
+            <strong>Verinin sınırları:</strong>
+            <ul class="mb-0">
+                @foreach (var uyari in r.VeriUyarilari)
+                {
+                    <li>@uyari</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 mb-4" id="gostergeler">
+        <div class="col"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">İlaç uyumu</div>
+            <div class="fs-2 fw-semibold">@(r.Bu.IlacUyumuYuzde is { } u ? "%" + u.ToString("0.#", tr) : "—")</div>
+            <div class="small">@r.Bu.PlanlananDoz dozdan @r.Bu.AlinanDoz alındı (@r.Bu.GecDoz geç) · @r.Bu.KacirilanDoz kaçırıldı · @r.Bu.AtlananDoz atlandı</div>
+            <div class="small">@Degisim(BakimRaporuKurallari.Fark(r.Bu.IlacUyumuYuzde, r.Onceki.IlacUyumuYuzde), true, " puan")</div>
+        </div></div></div>
+        <div class="col"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Ortalama ağrı (0–10)</div>
+            <div class="fs-2 fw-semibold">@N(r.Bu.OrtAgri)</div>
+            <div class="small">En yüksek: @(r.Bu.EnYuksekAgri?.ToString() ?? "—")</div>
+            <div class="small">@Degisim(BakimRaporuKurallari.Fark(r.Bu.OrtAgri, r.Onceki.OrtAgri), false, "")</div>
+        </div></div></div>
+        <div class="col"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Ortalama ruh hali (1 çok iyi – 5 çok kötü)</div>
+            <div class="fs-2 fw-semibold">@N(r.Bu.OrtRuhHali)</div>
+            <div class="small">@r.Bu.DurumBildirimi gün durum bildirildi</div>
+            <div class="small">@Degisim(BakimRaporuKurallari.Fark(r.Bu.OrtRuhHali, r.Onceki.OrtRuhHali), false, "")</div>
+        </div></div></div>
+        <div class="col"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Günlük aktivite (kayıtlı günler)</div>
+            <div class="fs-2 fw-semibold">@(r.Bu.GunlukAktiviteDakika is { } a ? a.ToString("0", tr) + " dk" : "—")</div>
+            <div class="small">Toplam @r.Bu.AktiviteDakika dk, @r.Bu.AktiviteSayisi aktivite</div>
+            <div class="small">@Degisim(BakimRaporuKurallari.Fark(r.Bu.GunlukAktiviteDakika, r.Onceki.GunlukAktiviteDakika), true, " dk")</div>
+        </div></div></div>
+        <div class="col"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Olaylar</div>
+            <div class="fs-2 fw-semibold">@r.Olaylar.Toplam</div>
+            <div class="small">@r.Olaylar.Acil acil · @r.Olaylar.Cozulmemis çözülmemiş · @r.Olaylar.Yukseltilen tekrar bildirildi</div>
+            <div class="small">@Degisim(r.Bu.KayitliGun == 0 && r.Onceki.KayitliGun == 0 ? null : r.Olaylar.Toplam - r.OncekiOlaySayisi, false, "")</div>
+        </div></div></div>
+        <div class="col"><div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Ortanca tepki süresi</div>
+            <div class="fs-2 fw-semibold">@BakimRaporuKurallari.SureMetni(r.Olaylar.OrtancaTepkiDakika)</div>
+            <div class="small">@r.Olaylar.TepkisiOlculen olaydan · ortanca çözülme: @BakimRaporuKurallari.SureMetni(r.Olaylar.OrtancaCozulmeDakika)</div>
+        </div></div></div>
+    </div>
+
+    @{
+        var gunMetni = (DateOnly g) => g.ToString("d MMMM ddd", tr);
+        var uyum = r.Gunluk.Select(g => new GrafikNoktasi(g.Gun, g.IlacUyumuYuzde,
+            g.PlanlananDoz == 0 ? $"{gunMetni(g.Gun)}: planlanmış doz yok" : $"{gunMetni(g.Gun)}: {g.PlanlananDoz} dozdan {g.AlinanDoz} alındı (%{N(g.IlacUyumuYuzde)})")).ToList();
+        var agri = r.Gunluk.Select(g => new GrafikNoktasi(g.Gun, g.Agri, $"{gunMetni(g.Gun)}: " + (g.Agri is { } a ? $"ağrı {a}" : "ağrı girilmedi"))).ToList();
+        // Ruh hali 1 = çok iyi: grafikte "iyi" yukarıda olsun diye 6 − değer çizilir, eksen adları gerçek değerden yazılır.
+        var ruh = r.Gunluk.Select(g => new GrafikNoktasi(g.Gun, g.RuhHali is { } h ? 6 - h : null,
+            $"{gunMetni(g.Gun)}: " + (g.RuhHali is { } h2 ? RuhAdi((int)h2) : "durum bildirilmedi"))).ToList();
+        var aktivite = r.Gunluk.Select(g => new GrafikNoktasi(g.Gun, g.AktiviteDakika,
+            $"{gunMetni(g.Gun)}: " + (g.AktiviteDakika is { } d ? $"{d} dk aktivite" : "hiç kayıt yok"))).ToList();
+        var enCokAktivite = r.Gunluk.Max(g => g.AktiviteDakika ?? 0);
+        var aktiviteUst = Math.Max(30, Math.Ceiling(enCokAktivite / 30.0) * 30);
+    }
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <figure class="card h-100 mb-0"><div class="card-body">
+                <figcaption class="h6">Günlük ilaç uyumu (%)</figcaption>
+                @if (r.Bu.PlanlananDoz == 0)
+                {
+                    <p class="text-muted mb-0">Bu dönemde planlanmış ilaç dozu yok.</p>
+                }
+                else
+                {
+                    @SvgGrafik.Cizgi($"Günlük ilaç uyumu, dönem ortalaması yüzde {N(r.Bu.IlacUyumuYuzde)}", uyum, 0, 100, [0, 25, 50, 75, 100],
+                        t => "%" + t.ToString("0", tr), r.Bu.IlacUyumuYuzde, $"Dönem ort. %{N(r.Bu.IlacUyumuYuzde)}")
+                }
+            </div></figure>
+        </div>
+        <div class="col-lg-6">
+            <figure class="card h-100 mb-0"><div class="card-body">
+                <figcaption class="h6">Günlük aktivite (dakika)</figcaption>
+                @SvgGrafik.Sutun($"Günlük aktivite süresi, toplam {r.Bu.AktiviteDakika} dakika", aktivite, aktiviteUst,
+                    [0, aktiviteUst / 2, aktiviteUst], t => t.ToString("0", tr), r.Bu.GunlukAktiviteDakika,
+                    r.Bu.GunlukAktiviteDakika is { } ga ? $"Ort. {ga.ToString("0", tr)} dk" : null)
+                <p class="small text-muted mb-0">Gri çizgi: o gün yaşlıdan hiç kayıt yok (0 değil, bilinmiyor).</p>
+            </div></figure>
+        </div>
+        <div class="col-lg-6">
+            <figure class="card h-100 mb-0"><div class="card-body">
+                <figcaption class="h6">Ağrı (0 yok – 10 dayanılmaz)</figcaption>
+                @SvgGrafik.Cizgi($"Günlük ağrı seviyesi, ortalama {N(r.Bu.OrtAgri)}", agri, 0, 10, [0, 2, 4, 6, 8, 10], t => t.ToString("0", tr))
+            </div></figure>
+        </div>
+        <div class="col-lg-6">
+            <figure class="card h-100 mb-0"><div class="card-body">
+                <figcaption class="h6">Ruh hali (yukarısı daha iyi)</figcaption>
+                @SvgGrafik.Cizgi($"Günlük ruh hali, ortalama {N(r.Bu.OrtRuhHali)} (1 çok iyi, 5 çok kötü)", ruh, 1, 5, [1, 2, 3, 4, 5],
+                    t => RuhAdi(6 - (int)t))
+            </div></figure>
+        </div>
+        @if (r.Olaylar.Toplam > 0)
+        {
+            <div class="col-lg-6">
+                <figure class="card h-100 mb-0"><div class="card-body">
+                    <figcaption class="h6">Olaylar (türe göre)</figcaption>
+                    @SvgGrafik.YatayCubuk("Türe göre olay sayıları", r.Olaylar.TureGore.Select(t => new CubukSatiri(t.Tur.GorunenAd(), t.Sayi)).ToList())
+                </div></figure>
+            </div>
+        }
+        @if (r.Kategoriler.Count > 0)
+        {
+            <div class="col-lg-6">
+                <figure class="card h-100 mb-0"><div class="card-body">
+                    <figcaption class="h6">Aktivite türleri (toplam dakika)</figcaption>
+                    @SvgGrafik.YatayCubuk("Aktivite türlerine göre toplam dakika", r.Kategoriler.Select(k => new CubukSatiri(k.Kategori?.GorunenAd() ?? "Belirtilmemiş", k.Dakika)).ToList())
+                </div></figure>
+            </div>
+        }
+    </div>
+
+    <details class="mt-4" id="gunluk-tablo">
+        <summary>Günlük değerleri tablo olarak göster</summary>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped mt-2 rakamlar">
+                <caption class="visually-hidden">@r.AdSoyad günlük değerler, @donemMetni</caption>
+                <thead><tr><th scope="col">Gün</th><th scope="col">Kayıt</th><th scope="col">Doz (alınan / planlanan)</th><th scope="col">İlaç uyumu</th><th scope="col">Ruh hali</th><th scope="col">Ağrı</th><th scope="col">Aktivite</th></tr></thead>
+                <tbody>
+                    @foreach (var g in r.Gunluk)
+                    {
+                        <tr>
+                            <th scope="row">@gunMetni(g.Gun)</th>
+                            <td>@(g.KayitVar ? "Var" : "Yok")</td>
+                            <td>@(g.PlanlananDoz == 0 ? "—" : $"{g.AlinanDoz} / {g.PlanlananDoz}")</td>
+                            <td>@(g.IlacUyumuYuzde is { } u2 ? "%" + u2.ToString("0", tr) : "—")</td>
+                            <td>@(g.RuhHali is { } h3 ? RuhAdi((int)h3) : "—")</td>
+                            <td>@(g.Agri?.ToString() ?? "—")</td>
+                            <td>@(g.AktiviteDakika is { } d2 ? d2 + " dk" : "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+</section>
+
+@section Scripts {
+    <script>
+        document.getElementById('yazdir')?.addEventListener('click', () => {
+            // Yazdırırken tablo da çıksın (grafiklerin yazılı karşılığı).
+            document.getElementById('gunluk-tablo')?.setAttribute('open', '');
+            window.print();
+        });
+    </script>
+}

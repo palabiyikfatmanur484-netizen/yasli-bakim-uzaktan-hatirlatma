@@ -72,7 +72,7 @@ public class BildirimManager : IBildirimService
             // Olay planlanmayı beklerken çözüldüyse yakın artık rahatsız edilmez.
             if (olay.Durum != OlayDurumu.Cozuldu)
                 foreach (var yb in olay.Yasli.Bakicilar.Where(yb => BildirimKurallari.BildirimGerekirMi(olay, yb.Bakici)))
-                    olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi });
+                    olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi, OlusturmaTarihi = simdi });
             olay.BildirimPlanlandi = true;
         }
         if (olaylar.Count > 0)
@@ -88,7 +88,7 @@ public class BildirimManager : IBildirimService
         {
             // Tekrar bildirimi tercihten bağımsız tüm yakınlara gider: ilk bildirimi gören olmadıysa başka biri görsün.
             foreach (var yb in olay.Yasli.Bakicilar)
-                olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi, YukseltmeMi = true });
+                olay.Bildirimler.Add(new Bildirim { BakiciId = yb.BakiciId, SonrakiDenemeZamani = simdi, OlusturmaTarihi = simdi, YukseltmeMi = true });
             olay.YukseltmeZamani = simdi;
             _logger.LogWarning("Acil olay {Id} {Dakika} dakikadır görülmedi; yakınlara tekrar bildirim planlandı.",
                 olay.Id, (int)BildirimKurallari.AcilYukseltmeSuresi.TotalMinutes);
@@ -163,4 +163,6 @@ public class BildirimManager : IBildirimService
         await _bakiciRepository.GetByIdAsync(bakiciId) ?? throw new KeyNotFoundException($"Bakıcı bulunamadı (Id={bakiciId}).");
 
     private static string? Kisalt(string? metin) => metin is { Length: > 500 } ? metin[..497] + "..." : metin;
+
+    public Task<int> EskiBildirimleriTemizleAsync() => _repository.EskileriSilAsync(Simdi - BildirimKurallari.SaklamaSuresi);
 }

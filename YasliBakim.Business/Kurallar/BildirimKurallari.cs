@@ -66,6 +66,10 @@ public static partial class BildirimKurallari
     public static readonly TimeSpan AcilYukseltmeSuresi = TimeSpan.FromMinutes(5);
     public const int PlanlamaTurBasinaEnFazla = 50;
 
+    // Hafta 12 – bildirim geçmişi saklama süresi. Bundan eski ve işlemi bitmiş bildirimler günde bir silinir
+    // (kişisel veri gereğinden uzun tutulmaz – KVKK "ölçülülük"). Olayın kendisi silinmez; rapor olaydan hesaplanır.
+    public static readonly TimeSpan SaklamaSuresi = TimeSpan.FromDays(180);
+
     /// <summary>
     /// Yakının tercihine göre olay için harici bildirim gerekir mi? Acil buton tercihten bağımsız her zaman gönderilir
     /// (yakın acil bildirimi kapatamaz). Diğer olaylar yakının seçtiği en az seviyeden itibaren gönderilir.

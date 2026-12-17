@@ -44,3 +44,31 @@ body {
 .btn-check:focus-visible + .secim-buton {
   box-shadow: 0 0 0 0.1rem white, 0 0 0 0.35rem #258cfb;
 }
+
+/* Hafta 12 – rapor grafikleri (sunucuda üretilen SVG). Tek seri = tek renk; ızgara ve eksen silik; metin seri renginde değil. */
+.grafik {
+  width: 100%;
+  height: auto;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --seri: #257de0;
+}
+.grafik .izgara { stroke: #e7e7e7; stroke-width: 1; }
+.grafik .taban { stroke: #c2c2c2; stroke-width: 1; }
+.grafik .eksen-metni { fill: #666666; font-size: 12px; font-variant-numeric: tabular-nums; }
+.grafik .deger-metni { fill: #191919; font-size: 13px; font-variant-numeric: tabular-nums; }
+.grafik .seri-cizgi { fill: none; stroke: var(--seri); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.grafik .seri-nokta { fill: var(--seri); stroke: #ffffff; stroke-width: 2; }
+.grafik .seri-sutun { fill: var(--seri); }
+.grafik .eksik { stroke: #c2c2c2; stroke-width: 2; }
+.grafik .referans { stroke: #666666; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.grafik .referans-metni { fill: #666666; font-size: 12px; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }  /* hale: sütunların üstünde de okunur */
+.grafik .isabet { fill: transparent; }
+.grafik .isabet:hover { fill: rgba(11, 11, 11, 0.06); }
+.rakamlar td, .rakamlar th { font-variant-numeric: tabular-nums; }
+
+/* Yazdırma / PDF: menü, süzgeç ve düğmeler çıkmaz; kartlar sayfa arasında bölünmez. */
+@media print {
+  header, footer, .yazdir-gizle { display: none !important; }
+  .rapor .card { break-inside: avoid; }
+  .grafik .isabet { display: none; }
+}

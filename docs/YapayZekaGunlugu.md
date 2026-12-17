@@ -21,6 +21,7 @@ Yapay zekâ (Claude) projede **danışman ve kod yardımcısı** olarak kullanı
 | 9 | Harici API (konum, bildirim) | Aşağıda | 161 test (sahte HTTP işleyiciyle), LocalDB + gerçek Nominatim ile canlı deneme | [Entegrasyon.md](Entegrasyon.md) |
 | 10 | Yapay zekâ bileşeni (aktivite anomali) + kural tabanlı anomali | Aşağıda | 242 test (81 yeni; sahte model + sahte HTTP), 2 mutasyon kontrolü | [YapayZekaBileseni.md](YapayZekaBileseni.md), [Anomali.md](Anomali.md) |
 | 11 | Yakın paneli ve acil durum modülü | Aşağıda | 279 test (37 yeni), 2 mutasyon kontrolü | [YakinPaneli.md](YakinPaneli.md) |
+| 12 | Bakım raporu ve bildirimler | Aşağıda | 322 test (43 yeni), 2 mutasyon kontrolü, LocalDB'de çalıştırma ve grafiklerin ekran görüntüsüyle kontrolü | [BakimRaporu.md](BakimRaporu.md) |
 
 ## Hafta 8 ayrıntısı
 
@@ -155,3 +156,26 @@ Kural sinyalleri (kural düzeyi: yuksek):
 | Yükseltme sorgusundan `Durum == Acik` koşulu kaldırıldı (görülmüş olay da yükseltilir) | 1 test kırıldı |
 
 **Yapay zekânın önerdiği ama kullanmadığım:** gerçek zamanlı güncelleme için SignalR. Bu haftanın kapsamı için 60 sn'lik sayfa yenilemesi yeterli ve test edilmesi kolay; bilinen sınır olarak kaydedildi.
+
+## Hafta 12 ayrıntısı
+
+| # | İstek / kullanım | Yapay zekânın katkısı | Benim kararım / değişikliğim | Doğrulama |
+|---|---|---|---|---|
+| 1 | Hangi göstergeler, nasıl hesaplanmalı? | Gösterge listesi; tepki süresinde ortalama yerine ortanca önerisi (çarpık dağılım) | Beş boyut + önceki dönemle karşılaştırma. Tepki süresi için olaya `GorulmeZamani` eklendi (önceden ölçülemiyordu) | Formül testleri (ör. 4 dozdan 1 zamanında + 1 geç = %50; [5,1,3] → 3; [10,1,3,2] → 2,5) |
+| 2 | Eksik veri | "Kayıt olmayan gün 0 değil bilinmiyor" ilkesi; günlük aktivitenin kayıtlı güne bölünmesi; sansürlü veri (görülmemiş olay) uyarısı | Eksik gün `null`: ortalamaya girmez, grafikte boşluk, CSV'de boş hücre, raporda açık uyarı | Test + mutasyon (aşağıda) |
+| 3 | Grafik kütüphanesi mi, sunucu tarafı SVG mi? | Karşılaştırma; grafik tasarım kuralları (tek eksen, tek seri tek renk, ince işaretler, eksik veri boşluğu, tablo karşılığı) | Sunucu tarafı SVG: bağımlılık yok, yazdırınca görünür, birim testle doğrulanır. Ağrı / ruh hali / uyum ayrı grafik (çift eksen yok) | SVG testleri; sayfanın Edge ile ekran görüntüsü alındı |
+| 4 | Ekran görüntüsü kontrolü | Görüntüdeki sorunları tespit: ruh hali eksen etiketi ("Çok kötü") soldan kesiliyordu; yazılar ölçeklenince ~8 px kalıyordu; ortalama etiketi sütunların üstünde okunmuyordu | Sol boşluk en uzun etikete göre hesaplanıyor; görünüm genişliği 640 → 560, yazı 11 → 12 px; etikete beyaz hale | Yeniden ekran görüntüsü |
+| 5 | CSV dışa aktarma | Türkçe Excel için `;` + BOM; **CSV/formül enjeksiyonu** uyarısı | Hücre `= + - @` ile başlıyorsa başına `'` | `=HYPERLINK(...)`, `=cmd\|...` örnekleri testte metin olarak çıkıyor |
+| 6 | Bildirim geçmişinin saklanması | Saklama süresi ve zamanlanmış temizlik önerisi | 180 gün, yalnızca işlemi bitmiş kayıtlar, tek SQL `DELETE`; olay silinmez | Sınır testi (181. gün silinir, 180. gün ve bekleyen kalır) |
+| 7 | Kod incelemesi | Bildirim kayıtlarının oluşma zamanı `DateTime.Now` ile yazılıyordu (uygulamanın geri kalanı `TimeProvider`) | Düzeltildi (`OlusturmaTarihi = simdi`) | Test: oluşturma zamanı sabit test saatine eşit |
+
+**Mutasyon kontrolü:**
+
+| Bozulan kural | Sonuç |
+|---|---|
+| Kayıt olmayan günün aktivitesi "bilinmiyor" yerine 0 sayıldı | 2 test kırıldı (günlük seri, CSV) |
+| CSV formül enjeksiyonu koruması kaldırıldı | 5 test kırıldı |
+
+**Testte yakalanan kendi hatalarım:** test verisinde aktivite kaydına kategori yazmamışım ve 500 dakika girmişim (veritabanı kısıtları reddetti: kategori zorunlu, süre en çok 480); bir testte beklenen tepki süresini 5 gün yazmışım, doğrusu 4 gün 4 saatti. Üçü de testte düzeltildi; üretim kodu doğruydu.
+
+**LocalDB'de deneme:** migration uygulandı; `elif@ornek.test` ile 7/30/90 günlük rapor, bildirim geçmişi ve iki CSV 200 döndü, uygulama günlüğünde hata yok. Geliştirme veritabanındaki Ayşe'nin son 30 günde kendi girdiği kayıt olmadığı için rapor "hiç kayıt gelmedi" uyarısıyla uyum %0 gösterdi; bu doğru davranış. Dolu grafiklerin görünümü sentetik veriyle ayrıca kontrol edildi ([görsel](gorseller/rapor-grafikleri-ornek.png)).
