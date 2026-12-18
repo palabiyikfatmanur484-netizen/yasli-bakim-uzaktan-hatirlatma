@@ -217,8 +217,8 @@ public class YakinPaneliTestleri : IDisposable
         await _bildirim.TercihGuncelleAsync(_varsayilan.Id, OlaySeviyesi.Orta);
         Assert.Equal(OlaySeviyesi.Orta, await _bildirim.TercihGetirAsync(_varsayilan.Id));
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _bildirim.TercihGuncelleAsync(_varsayilan.Id, (OlaySeviyesi)9));
-        await Assert.ThrowsAsync<ArgumentException>(() => _bildirim.TercihGuncelleAsync(_varsayilan.Id, 0));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _bildirim.TercihGuncelleAsync(_varsayilan.Id, (OlaySeviyesi)9));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _bildirim.TercihGuncelleAsync(_varsayilan.Id, 0));
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _bildirim.TercihGuncelleAsync(999_999, OlaySeviyesi.Orta));
         Assert.Equal(OlaySeviyesi.Orta, await _bildirim.TercihGetirAsync(_varsayilan.Id));
     }

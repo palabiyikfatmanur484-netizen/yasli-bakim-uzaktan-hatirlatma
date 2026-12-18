@@ -75,17 +75,17 @@ public class HatirlatmaTakipManager : IHatirlatmaTakipService
         // Gönderilen zaman gerçekten bu hatırlatmanın bir tekrarı mı? (uydurma bir saat gönderilemez)
         var tarih = DateOnly.FromDateTime(planlananZaman);
         if (!HatirlatmaZamanlayici.GerceklesirMi(h, tarih) || HatirlatmaZamanlayici.PlanlananZaman(h, tarih) != planlananZaman)
-            throw new ArgumentException("Bu saatte planlanmış bir hatırlatma yok.");
+            throw new IsKuraliHatasi("Bu saatte planlanmış bir hatırlatma yok.");
 
         var simdi = Simdi;
         if (simdi < planlananZaman - HatirlatmaKurallari.ErkenOnaySuresi)
-            throw new InvalidOperationException("Bu hatırlatmanın onay zamanı henüz gelmedi.");
+            throw new IsKuraliHatasi("Bu hatırlatmanın onay zamanı henüz gelmedi.");
         if (HatirlatmaKurallari.KacirildiMi(planlananZaman, simdi))
-            throw new InvalidOperationException("Onay süresi doldu; bu hatırlatma kaçırıldı olarak kaydedilir.");
+            throw new IsKuraliHatasi("Onay süresi doldu; bu hatırlatma kaçırıldı olarak kaydedilir.");
 
         var mevcut = await _aktiviteRepository.GetOnaylarAsync([h.Id], planlananZaman, planlananZaman.AddTicks(1));
         if (mevcut.Count > 0)
-            throw new InvalidOperationException("Bu hatırlatma zaten yanıtlandı.");
+            throw new IsKuraliHatasi("Bu hatırlatma zaten yanıtlandı.");
 
         var kayit = new AktiviteKaydi
         {

@@ -73,7 +73,7 @@ public class CrudTestleri : IDisposable
     {
         var yasli = YeniYasli();
         yasli.DogumTarihi = DateOnly.FromDateTime(DateTime.Today).AddDays(1);
-        await Assert.ThrowsAsync<ArgumentException>(() => _yasliService.EkleAsync(yasli));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _yasliService.EkleAsync(yasli));
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class CrudTestleri : IDisposable
         await _bakiciService.YasliyaAtaAsync(y2.Id, bakici.Id, null, false);
 
         Assert.Equal(2, (await _bakiciService.YaslilariGetirAsync(bakici.Id)).Count);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _bakiciService.YasliyaAtaAsync(y1.Id, bakici.Id, null, false));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _bakiciService.YasliyaAtaAsync(y1.Id, bakici.Id, null, false));
 
         await _bakiciService.AtamayiKaldirAsync(y1.Id, bakici.Id);
         Assert.Single(await _bakiciService.YaslilariGetirAsync(bakici.Id));
@@ -205,7 +205,7 @@ public class CrudTestleri : IDisposable
         await _hatirlatmaService.EkleAsync(h);
         await _takipService.YanitlaAsync(yasli.Id, h.Id, Bugun0900, alindi: true);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _hatirlatmaService.SilAsync(h.Id));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _hatirlatmaService.SilAsync(h.Id));
         await _hatirlatmaService.PasifeAlAsync(h.Id);
         Assert.False((await _hatirlatmaService.GetirAsync(h.Id))!.AktifMi);
     }

@@ -58,7 +58,7 @@ public class KayitModel : PageModel
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, KullaniciClaimleri.Olustur(kullanici));
             return RedirectToPage("/Index");
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (IsKuraliHatasi ex)
         {
             Hata = ex.Message;
             return Page();

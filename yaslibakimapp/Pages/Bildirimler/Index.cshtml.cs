@@ -40,11 +40,6 @@ public class IndexModel : PageModel
         Baslangic?.ToDateTime(TimeOnly.MinValue),
         Bitis is { } b && b < DateOnly.MaxValue ? b.AddDays(1).ToDateTime(TimeOnly.MinValue) : null);
 
-    // İş katmanı kullanıcıya gösterilecek doğrulama hatalarını düz ArgumentException ile bildirir. Türetilmiş türler
-    // (ArgumentOutOfRangeException, ArgumentNullException) programlama hatasıdır: kullanıcıya teknik mesaj gösterilmez,
-    // hata olarak günlüğe düşer (Hafta 13: geniş catch bir taşma hatasını "doğrulama mesajı" gibi gizliyordu).
-    private static bool DogrulamaHatasiMi(Exception ex) => ex.GetType() == typeof(ArgumentException);
-
     public Dictionary<string, string> Rota(int? sayfa = null) => new()
     {
         ["YasliId"] = YasliId?.ToString() ?? "",
@@ -66,7 +61,7 @@ public class IndexModel : PageModel
         {
             Sonuc = await _rapor.BildirimGecmisiAsync(Sorgu(), Sayfa, User.BakiciId());
         }
-        catch (ArgumentException ex) when (DogrulamaHatasiMi(ex))
+        catch (IsKuraliHatasi ex)
         {
             Hata = ex.Message;
         }
@@ -88,7 +83,7 @@ public class IndexModel : PageModel
                 Response.Headers["X-Kesildi"] = "true";   // dosya ilk N kayıtla sınırlı (sunucu belleğini korumak için)
             return File(CsvYazici.Kodla(CsvYazici.BildirimCsv(kayitlar)), "text/csv; charset=utf-8", "bildirim-gecmisi.csv");
         }
-        catch (ArgumentException ex) when (DogrulamaHatasiMi(ex))
+        catch (IsKuraliHatasi)
         {
             return BadRequest();
         }

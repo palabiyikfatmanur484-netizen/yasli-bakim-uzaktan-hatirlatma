@@ -67,7 +67,7 @@ public class KimlikTestleri : IDisposable
     [InlineData("12345678")]       // harf yok
     public async Task Kayit_ZayifParolayiReddeder(string parola)
     {
-        await Assert.ThrowsAsync<ArgumentException>(() =>
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() =>
             _kimlik.BakiciKayitAsync("A", "B", "a@ornek.test", "0500 000 00 01", parola));
     }
 
@@ -75,7 +75,7 @@ public class KimlikTestleri : IDisposable
     public async Task Kayit_AyniEpostaIkinciKezAcilamaz()
     {
         await _kimlik.BakiciKayitAsync("A", "B", "a@ornek.test", "0500 000 00 01", "Parola123");
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() =>
             _kimlik.BakiciKayitAsync("C", "D", "A@ornek.test", "0500 000 00 02", "Parola123"));
     }
 

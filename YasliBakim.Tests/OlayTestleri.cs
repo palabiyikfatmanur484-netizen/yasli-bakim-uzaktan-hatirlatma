@@ -97,8 +97,8 @@ public class OlayTestleri : IDisposable
         var olay = await _olay.AcilButonAsync(_yasliId);
         await _olay.CozulduIsaretleAsync(olay.Id, _bakiciId);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _olay.CozulduIsaretleAsync(olay.Id, _bakiciId));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _olay.GorulduIsaretleAsync(olay.Id, _bakiciId));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _olay.CozulduIsaretleAsync(olay.Id, _bakiciId));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _olay.GorulduIsaretleAsync(olay.Id, _bakiciId));
     }
 
     [Fact]
@@ -158,8 +158,8 @@ public class OlayTestleri : IDisposable
     {
         var olay = OlayEkle(_yasliId, OlayTuru.Anomali, OlaySeviyesi.Orta);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _olay.TopluCozAsync([], _bakiciId));
-        await Assert.ThrowsAsync<ArgumentException>(() =>
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _olay.TopluCozAsync([], _bakiciId));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() =>
             _olay.TopluCozAsync(Enumerable.Range(1, YasliBakim.Business.Kurallar.AnomaliKurallari.TopluKapatmaSiniri + 1).ToList(), _bakiciId));
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _olay.TopluCozAsync([olay.Id, 9999], _bakiciId));
         Assert.Equal(OlayDurumu.Acik, olay.Durum);

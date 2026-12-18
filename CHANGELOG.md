@@ -3,6 +3,25 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 `0.x` sürümleri ilk geliştirme aşamasıdır: veri modeli ve arayüz henüz kararlı değildir.
 
+## [0.6.0] - 2026-12-18 (Hafta 14: Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı)
+
+### Eklendi
+- Dağıtım: `appsettings.Production.json` (bağlantı dizesi bilerek boş; ortam değişkeninden gelir), `Dockerfile` (çok aşamalı, root olmayan kullanıcı, `TZ=Europe/Istanbul`), `docker-compose.yml`, `.env.example`, `.dockerignore`.
+- `/saglik` sağlık kontrolü (veritabanı bağlantısı; ayrıntı vermez).
+- Bağlantı dizesi yoksa açılışta anlaşılır mesajla durma.
+- İsteğe bağlı açılışta migration (`Veritabani__OtomatikMigration`); örnek veri canlıda hiçbir zaman yüklenmez.
+- Kalıcı oturum anahtarları (`VeriKoruma__AnahtarKlasoru`): yeniden başlatmada oturumlar düşmez.
+- Türkçe durum sayfası (404/400), Türkçe hata sayfası, gerçek içerikli gizlilik sayfası.
+- Erişilebilirlik: "İçeriğe geç" bağlantısı, belirgin klavye odağı, menüde `aria-current`, Türkçe menü etiketleri, uyarılarda `role`, mobilde 16px yazı, hareket azaltma.
+- `IsKuraliHatasi`: kullanıcıya gösterilen tek hata tipi; sayfalar artık .NET'in teknik hatalarını yakalamaz.
+- Dokümanlar: [kurulum ve dağıtım](docs/Kurulum.md), [teknik dokümantasyon](docs/TeknikDokumantasyon.md), [erişilebilirlik](docs/Erisilebilirlik.md).
+- 7 test (toplam 353).
+
+### Düzeltildi
+- Aktivite geçmişinde takvimin ilk/son günü seçilince kullanıcıya İngilizce taşma mesajı gösteriliyordu (#19, #20).
+- Gün adları ve sayı biçimi sunucunun diline bağlıydı; İngilizce/Linux sunucuda İngilizce çıkacaktı (#21).
+- `appsettings.Development.json` yayın çıktısına giriyordu.
+
 ## [0.5.1] - 2026-12-17 (Hafta 13: Test ve hata ayıklama)
 
 ### Düzeltildi
@@ -110,6 +129,7 @@ Hafta 3–8 çalışmalarının entegre edilmiş ilk çalışan sürümü.
 - Acil butona art arda basmak her seferinde yeni kritik alarm açıyordu; 5 dakika içinde açık acil olay varsa yenisi açılmaz.
 - Acil olay ve çözülme zamanı uygulama saatinden bağımsız `DateTime.Now` ile yazılıyordu.
 
+[0.6.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.6.0
 [0.5.1]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.5.1
 [0.5.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.5.0
 [0.4.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.4.0

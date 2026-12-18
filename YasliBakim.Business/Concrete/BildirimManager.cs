@@ -103,7 +103,7 @@ public class BildirimManager : IBildirimService
     public async Task TercihGuncelleAsync(int bakiciId, OlaySeviyesi enAzSeviye)
     {
         if (!BildirimKurallari.TercihGecerliMi(enAzSeviye))
-            throw new ArgumentException("Geçersiz bildirim seviyesi.");
+            throw new IsKuraliHatasi("Geçersiz bildirim seviyesi.");
         var bakici = await BakiciGetirAsync(bakiciId);
         bakici.EnAzBildirimSeviyesi = enAzSeviye;
         await _bakiciRepository.SaveAsync();
@@ -142,7 +142,7 @@ public class BildirimManager : IBildirimService
     {
         konu = string.IsNullOrWhiteSpace(konu) ? null : konu.Trim();
         if (konu is not null && !BildirimKurallari.KonuGecerliMi(konu))
-            throw new ArgumentException("Konu adı 8–64 karakter olmalı ve yalnızca harf, rakam, - ve _ içermeli.");
+            throw new IsKuraliHatasi("Konu adı 8–64 karakter olmalı ve yalnızca harf, rakam, - ve _ içermeli.");
 
         var bakici = await BakiciGetirAsync(bakiciId);
         bakici.BildirimKonusu = konu;

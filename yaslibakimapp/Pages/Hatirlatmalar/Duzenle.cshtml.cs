@@ -113,7 +113,7 @@ public class DuzenleModel : PageModel
             else
                 await _hatirlatmaService.GuncelleAsync(hatirlatma);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (IsKuraliHatasi ex)
         {
             // İş kuralı hatası formda gösterilir, girilen değerler korunur.
             Hata = ex.Message;

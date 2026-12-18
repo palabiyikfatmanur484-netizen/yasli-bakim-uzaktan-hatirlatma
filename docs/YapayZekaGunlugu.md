@@ -23,6 +23,7 @@ Yapay zekâ (Claude) projede **danışman ve kod yardımcısı** olarak kullanı
 | 11 | Yakın paneli ve acil durum modülü | Aşağıda | 279 test (37 yeni), 2 mutasyon kontrolü | [YakinPaneli.md](YakinPaneli.md) |
 | 12 | Bakım raporu ve bildirimler | Aşağıda | 322 test (43 yeni), 2 mutasyon kontrolü, LocalDB'de çalıştırma ve grafiklerin ekran görüntüsüyle kontrolü | [BakimRaporu.md](BakimRaporu.md) |
 | 13 | Test ve hata ayıklama | Aşağıda | 346 test (24 yeni), kapsam ölçümü, LocalDB'de hatanın yeniden üretilmesi ve düzeltmenin doğrulanması | [TestRaporu.md](TestRaporu.md), [HataAyiklamaRaporu.md](HataAyiklamaRaporu.md) |
+| 14 | Dokümantasyon, arayüz, dağıtım | Aşağıda | 353 test (7 yeni), yayın çıktısı Production + LocalDB ile çalıştırıldı, 1 mutasyon kontrolü, ekran görüntüsü | [Kurulum.md](Kurulum.md), [Erisilebilirlik.md](Erisilebilirlik.md) |
 
 ## Hafta 8 ayrıntısı
 
@@ -193,3 +194,19 @@ Kural sinyalleri (kural düzeyi: yuksek):
 | 6 | Belgeler | Test raporu, hata listesi, hata ayıklama raporu taslakları | Listedeki her test adı ve sınır değeri koddan kontrol edildi; yanlış yazılanlar düzeltildi (uçtan uca listesinde olmayan "Hafta 9" testi, "9/10. denemede kilit" → 5 deneme, sınır değerleri) | `grep` ile test adları |
 
 **Yapay zekânın belge taslağındaki hatalar:** hata listesinde bir testin nasıl yanlış geçtiğini açıklarken gerçekte bilinmeyen bir mekanizma ("`DoesNotContain` hep doğruydu") uydurulmuştu; günlükteki asıl kayda göre düzeltildi. Hata ayıklama raporunda bir komut satırı düzenlemesi Türkçe karakterleri bozdu (UTF-8 iki kez kodlandı); düzeltildi ve dosyada bozuk karakter kalmadığı kontrol edildi.
+
+## Hafta 14 ayrıntısı
+
+| # | İstek / kullanım | Yapay zekânın katkısı | Benim kararım / değişikliğim | Doğrulama |
+|---|---|---|---|---|
+| 1 | Tek hata tipi | 44 `throw` ve 35 test iddiasının toplu dönüşümü | `IsKuraliHatasi` `Exception`'dan türedi (`ArgumentException`'dan değil): yoksa aynı sorun geri gelirdi | Daraltma 2 gizli hatayı ortaya çıkardı (#19, #20); düzeltildi, servis testi eklendi |
+| 2 | Dağıtım sorunları listesi | Konteynerde UTC saat, kalıcı olmayan anahtar, HTTPS/vekil, sunucu dili | Kültür sorununu gerçek bir hata olarak ele alıp düzelttim | Testin önce **yanlışlıkla geçtiği** görüldü (test sunucusu kültürü taşımıyor); test varsayılan kültürü değiştirecek biçimde yeniden yazıldı ve düzeltme kaldırılınca kırıldığı görüldü |
+| 3 | Canlı ayarları | `appsettings.Production.json`, sağlık kontrolü, anahtar klasörü | Bağlantı dizesi canlıda bilerek boş: unutulursa yerel veritabanına sessizce bağlanmasın | Yayın çıktısı Production'da: ayarsız başlatma durdu; `/saglik` 200; HTTPS giriş; yeniden başlatmada oturum korundu |
+| 4 | Dockerfile / compose | Çok aşamalı imaj, root olmayan kullanıcı | Bu makinede Docker yok; dosyalar "denenmedi" olarak işaretlendi | — (dürüstçe belgelendi) |
+| 5 | Erişilebilirlik | WCAG kriterleriyle eşleştirme | Yaşlı kullanıcı için en önemlisi mobil yazı boyutu | Ekran görüntüsü; ilk görüntüdeki "taşma"nın tarayıcının 496px en küçük penceresinden kaynaklandığı ölçülerek anlaşıldı |
+| 6 | Belgeler | Kurulum, teknik doküman, erişilebilirlik taslakları | İddialar koddan kontrol edildi | Aşağıdaki yanlışlar düzeltildi |
+
+**Yapay zekânın taslaklarındaki hatalar:**
+- Gizlilik sayfasına "ntfy'ye tanı veya ilaç adı gönderilmez" yazılmıştı. Kod okununca bildirimde yaşlının adının, olay açıklamasının (kaçırılan hatırlatmanın başlığı, yani ilaç adı olabilir), acil durumda telefonun ve konumun gittiği görüldü. Sayfa gerçeğe göre yazıldı ve bu bir risk olarak kurulum kontrol listesine eklendi.
+- Erişilebilirlik belgesinde grafik mavisi için "4,5:1'in üzerinde" denmişti. Hesaplanınca 4,13:1 çıktı: grafik öğesi için yeterli (3:1), metin için değil. Belge düzeltildi.
+- Teknik dokümantasyon taslağında üç ayrıntı koddan farklıydı. ntfy yeniden deneme sayısı "en fazla 5" yazılmıştı; koddaki değer 3 (`BildirimKurallari.EnFazlaDeneme`). Acil buton metodu `AcilBildirAsync` diye uydurulmuştu; gerçek adı `AcilButonAsync`. Sıralama diyagramında adres olay açılırken çözülüyor gösterilmişti; gerçekte bildirim gönderilirken arka planda `BildirimManager` çözüyor. Üçü de düzeltildi.

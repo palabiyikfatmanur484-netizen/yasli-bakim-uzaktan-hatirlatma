@@ -20,7 +20,7 @@ public static class BakimRaporuKurallari
     public static (DateTime Baslangic, DateTime Bitis) DonemAraligi(int gun, DateTime simdi)
     {
         if (!DonemGecerliMi(gun))
-            throw new ArgumentException($"Rapor dönemi {string.Join(", ", Donemler)} günden biri olmalı.");
+            throw new IsKuraliHatasi($"Rapor dönemi {string.Join(", ", Donemler)} günden biri olmalı.");
         var bitis = simdi.Date.AddDays(1);
         return (bitis.AddDays(-gun), bitis);
     }

@@ -1,10 +1,51 @@
+/* Hafta 14 – erişilebilirlik. Şablonun mobildeki 14px yazısı yaşlı kullanıcı için küçüktü: her ekranda en az 16px,
+   geniş ekranda 17px. Bootstrap ölçüleri rem olduğu için düğme ve boşluklar da birlikte büyür. */
 html {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 @media (min-width: 768px) {
   html {
-    font-size: 16px;
+    font-size: 17px;
+  }
+}
+
+/* Klavyeyle gezen kullanıcı odağı her zaman görür: kalın, iki renkli halka hem açık hem koyu zeminde seçilir (WCAG 2.4.7). */
+:focus-visible {
+  outline: 3px solid #0a3d91;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #ffffff;
+}
+
+/* "İçeriğe geç" bağlantısı yalnızca klavye odağı gelince görünür. */
+.icerige-gec {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 1080;
+  padding: 0.5rem 1rem;
+  background: #0a3d91;
+  color: #ffffff;
+  border-radius: 0.375rem;
+}
+.icerige-gec:focus {
+  top: 0.5rem;
+  color: #ffffff;
+}
+
+/* Bulunulan sayfa menüde belirgin (yalnızca renkle değil, alt çizgiyle de). */
+.navbar .nav-link[aria-current="page"] {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+/* Hareket hassasiyeti olan kullanıcılar için geçiş animasyonları kapatılır. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

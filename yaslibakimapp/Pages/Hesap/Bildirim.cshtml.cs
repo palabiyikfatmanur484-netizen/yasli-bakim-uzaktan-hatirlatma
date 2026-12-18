@@ -45,7 +45,7 @@ public class BildirimModel : PageModel
             Mesaj = string.IsNullOrWhiteSpace(Konu) ? "Harici bildirimler kapatıldı." : "Bildirim konusu kaydedildi.";
             return RedirectToPage();
         }
-        catch (ArgumentException ex)
+        catch (IsKuraliHatasi ex)
         {
             Hata = ex.Message;
             return Page();
@@ -54,7 +54,7 @@ public class BildirimModel : PageModel
 
     public async Task<IActionResult> OnPostTercihAsync()
     {
-        // Model bağlama sayı dışı değeri reddeder (ModelState); tanımsız sayı (ör. 9) serviste ArgumentException olur.
+        // Model bağlama sayı dışı değeri reddeder (ModelState); tanımsız sayı (ör. 9) serviste IsKuraliHatasi olur.
         if (!ModelState.IsValid)
         {
             Hata = "Geçersiz bildirim seviyesi.";
@@ -65,7 +65,7 @@ public class BildirimModel : PageModel
             await _bildirimService.TercihGuncelleAsync(User.BakiciId()!.Value, EnAzSeviye);
             Mesaj = $"Bundan sonra {EnAzSeviye.GorunenAd()} ve üstü olaylar bildirilecek (acil buton her zaman).";
         }
-        catch (ArgumentException ex)
+        catch (IsKuraliHatasi ex)
         {
             Hata = ex.Message;
         }

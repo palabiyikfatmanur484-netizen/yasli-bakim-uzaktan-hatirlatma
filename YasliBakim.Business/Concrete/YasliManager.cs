@@ -48,8 +48,8 @@ public class YasliManager : IYasliService
     private static void Dogrula(Yasli yasli)
     {
         if (string.IsNullOrWhiteSpace(yasli.Ad) || string.IsNullOrWhiteSpace(yasli.Soyad))
-            throw new ArgumentException("Ad ve soyad boş olamaz.");
+            throw new IsKuraliHatasi("Ad ve soyad boş olamaz.");
         if (yasli.DogumTarihi > DateOnly.FromDateTime(DateTime.Today))
-            throw new ArgumentException("Doğum tarihi gelecekte olamaz.");
+            throw new IsKuraliHatasi("Doğum tarihi gelecekte olamaz.");
     }
 }

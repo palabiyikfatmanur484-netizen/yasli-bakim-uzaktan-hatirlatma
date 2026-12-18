@@ -3,48 +3,55 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - yaslibakimapp</title>
+    <title>@ViewData["Title"] - Yaşlı Bakım</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/yaslibakimapp.styles.css" asp-append-version="true" />
 </head>
 <body>
+    @{
+        // Bulunulan sayfanın menü bağlantısı ekran okuyucuya "geçerli sayfa" olarak bildirilir ve görsel olarak da belirginleşir.
+        var gecerliSayfa = ViewContext.RouteData.Values["page"] as string;
+        string? Aktif(string sayfa) => string.Equals(gecerliSayfa, sayfa, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+    }
+    @* Klavye ve ekran okuyucu kullanıcıları menüyü atlayıp doğrudan içeriğe geçebilir (WCAG 2.4.1). *@
+    <a class="icerige-gec" href="#icerik">İçeriğe geç</a>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav aria-label="Ana menü" class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container">
                 <a class="navbar-brand" asp-area="" asp-page="/Index">Yaşlı Bakım</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu" aria-controls="anaMenu"
+                        aria-expanded="false" aria-label="Menüyü aç / kapat">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div id="anaMenu" class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         @* Menü yalnızca kolaylık içindir; asıl yetki kontrolü sayfalardaki [Authorize] ile sunucuda yapılır. *@
                         @if (User.IsInRole(Roller.Yonetici) || User.IsInRole(Roller.Bakici))
                         {
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Index">Genel bakış <vc:acik-olay-rozeti></vc:acik-olay-rozeti></a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Analiz/Index">Aktivite analizi</a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Rapor/Index">Bakım raporu</a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Bildirimler/Index">Bildirim geçmişi</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Index" aria-current="@Aktif("/Index")">Genel bakış <vc:acik-olay-rozeti></vc:acik-olay-rozeti></a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Analiz/Index" aria-current="@Aktif("/Analiz/Index")">Aktivite analizi</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Rapor/Index" aria-current="@Aktif("/Rapor/Index")">Bakım raporu</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Bildirimler/Index" aria-current="@Aktif("/Bildirimler/Index")">Bildirim geçmişi</a></li>
                         }
                         @if (User.IsInRole(Roller.Bakici))
                         {
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Hesap/Bildirim">Bildirim ayarları</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Hesap/Bildirim" aria-current="@Aktif("/Hesap/Bildirim")">Bildirim ayarları</a></li>
                         }
                         @if (User.IsInRole(Roller.Yasli))
                         {
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Panelim">Panelim</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Panelim" aria-current="@Aktif("/Panelim")">Panelim</a></li>
                         }
                         @if (User.IsInRole(Roller.Yonetici))
                         {
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Yonetim/Kullanicilar">Kullanıcılar</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Yonetim/Kullanicilar" aria-current="@Aktif("/Yonetim/Kullanicilar")">Kullanıcılar</a></li>
                         }
                     </ul>
                     <ul class="navbar-nav">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item"><span class="nav-link text-muted">@User.Identity.Name</span></li>
+                            <li class="nav-item"><span class="nav-link text-body-secondary"><span class="visually-hidden">Giriş yapan: </span>@User.Identity.Name</span></li>
                             <li class="nav-item">
                                 <form method="post" asp-page="/Hesap/Cikis">
                                     <button type="submit" class="btn btn-link nav-link text-dark">Çıkış</button>
@@ -53,8 +60,8 @@
                         }
                         else
                         {
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Hesap/Giris">Giriş</a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Hesap/Kayit">Kayıt ol</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Hesap/Giris" aria-current="@Aktif("/Hesap/Giris")">Giriş</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-page="/Hesap/Kayit" aria-current="@Aktif("/Hesap/Kayit")">Kayıt ol</a></li>
                         }
                     </ul>
                 </div>
@@ -62,15 +69,15 @@
         </nav>
     </header>
     <div class="container">
-        <main role="main" class="pb-3">
+        <main id="icerik" tabindex="-1" class="pb-3">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="border-top footer text-body-secondary">
         <div class="container">
-            &copy; 2026 - yaslibakimapp - <a asp-area="" asp-page="/Privacy">Privacy</a>
-            - Sürüm @UygulamaSurumu.Metin
+            &copy; 2026 Yaşlı Bakım · <a asp-area="" asp-page="/Privacy">Gizlilik ve veri</a>
+            · Sürüm @UygulamaSurumu.Metin
         </div>
     </footer>
 

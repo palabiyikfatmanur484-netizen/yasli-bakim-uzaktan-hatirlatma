@@ -89,7 +89,7 @@ public class RaporManager : IRaporService
     private async Task<HashSet<int>?> SorguYetkisiAsync(BildirimSorgusu sorgu, int? bakiciId)
     {
         if (sorgu.Baslangic is { } bas && sorgu.Bitis is { } bit && bit <= bas)
-            throw new ArgumentException("Bitiş tarihi başlangıçtan sonra olmalı.");
+            throw new IsKuraliHatasi("Bitiş tarihi başlangıçtan sonra olmalı.");
         var atanmis = await AtanmisYaslilarAsync(bakiciId);
         if (atanmis is not null && sorgu.YasliId is { } y && !atanmis.Contains(y))
             throw new UnauthorizedAccessException("Bu yaşlı size atanmış değil.");

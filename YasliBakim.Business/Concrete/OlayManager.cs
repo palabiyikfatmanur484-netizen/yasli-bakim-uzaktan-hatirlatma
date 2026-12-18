@@ -86,7 +86,7 @@ public class OlayManager : IOlayService
     {
         var olay = await YetkiliOlayGetirAsync(olayId, bakiciId);
         if (olay.Durum == OlayDurumu.Cozuldu)
-            throw new InvalidOperationException("Çözülmüş olay tekrar açılamaz.");
+            throw new IsKuraliHatasi("Çözülmüş olay tekrar açılamaz.");
 
         olay.Durum = OlayDurumu.Goruldu;
         olay.IlgilenenBakiciId = bakiciId;
@@ -98,7 +98,7 @@ public class OlayManager : IOlayService
     {
         var olay = await YetkiliOlayGetirAsync(olayId, bakiciId);
         if (olay.Durum == OlayDurumu.Cozuldu)
-            throw new InvalidOperationException("Bu olay zaten çözüldü.");
+            throw new IsKuraliHatasi("Bu olay zaten çözüldü.");
 
         Coz(olay, bakiciId, Simdi);
         await _repository.SaveAsync();
@@ -108,9 +108,9 @@ public class OlayManager : IOlayService
     {
         var idler = olayIdler.Distinct().ToList();
         if (idler.Count == 0)
-            throw new ArgumentException("Kapatılacak olay seçilmedi.");
+            throw new IsKuraliHatasi("Kapatılacak olay seçilmedi.");
         if (idler.Count > AnomaliKurallari.TopluKapatmaSiniri)
-            throw new ArgumentException($"Tek seferde en fazla {AnomaliKurallari.TopluKapatmaSiniri} olay kapatılabilir.");
+            throw new IsKuraliHatasi($"Tek seferde en fazla {AnomaliKurallari.TopluKapatmaSiniri} olay kapatılabilir.");
 
         var olaylar = await _repository.GetAllAsync(o => idler.Contains(o.Id));
         if (olaylar.Count != idler.Count)

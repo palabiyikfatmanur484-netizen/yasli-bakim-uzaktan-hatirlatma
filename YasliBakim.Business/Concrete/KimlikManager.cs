@@ -35,7 +35,7 @@ public class KimlikManager : IKimlikService
         ParolaKuraliniKontrolEt(parola);
 
         if (await _repository.AnyAsync(k => k.Eposta == eposta) || await _bakiciRepository.AnyAsync(b => b.Eposta == eposta))
-            throw new InvalidOperationException("Bu e-posta adresi zaten kayıtlı.");
+            throw new IsKuraliHatasi("Bu e-posta adresi zaten kayıtlı.");
 
         var kullanici = new Kullanici
         {
@@ -107,6 +107,6 @@ public class KimlikManager : IKimlikService
     public static void ParolaKuraliniKontrolEt(string parola)
     {
         if (parola.Length < 8 || !parola.Any(char.IsLetter) || !parola.Any(char.IsDigit))
-            throw new ArgumentException("Parola en az 8 karakter olmalı ve harf ile rakam içermeli.");
+            throw new IsKuraliHatasi("Parola en az 8 karakter olmalı ve harf ile rakam içermeli.");
     }
 }

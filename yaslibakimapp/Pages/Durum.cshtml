@@ -1,0 +1,10 @@
+@page "/Durum/{kod:int}"
+@model DurumModel
+@{
+    ViewData["Title"] = Model.Metin.Baslik;
+}
+
+<h1 class="h2">@Model.Metin.Baslik</h1>
+<p class="lead">@Model.Metin.Aciklama</p>
+<p class="text-body-secondary">Hata kodu: @Model.Kod</p>
+<a class="btn btn-primary" asp-page="/Index">Ana sayfaya dön</a>

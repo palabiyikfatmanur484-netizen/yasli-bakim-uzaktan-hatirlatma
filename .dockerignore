@@ -1,0 +1,13 @@
+# İmaja yalnızca derleme için gereken kaynak kod girer; gizli dosyalar ve derleme çıktıları girmez.
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+.git/
+.env
+**/*.user
+**/appsettings.Development.json
+**/secrets.json
+YasliBakim.Tests/
+docs/
+database/

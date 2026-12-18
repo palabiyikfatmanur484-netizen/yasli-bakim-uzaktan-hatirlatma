@@ -1,0 +1,5 @@
+# Linux konteynerinde okunan dosyalar her zaman LF satır sonuyla (Windows CRLF, .env değerlerinin sonuna \r ekler).
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+*.yml text eol=lf
+.env.example text eol=lf

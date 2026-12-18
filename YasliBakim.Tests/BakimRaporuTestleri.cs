@@ -52,8 +52,8 @@ public class BakimRaporuTestleri
     {
         Assert.Equal((Bas, new DateTime(2026, 12, 18)), BakimRaporuKurallari.DonemAraligi(7, Simdi));
         Assert.Equal(new DateTime(2026, 9, 19), BakimRaporuKurallari.DonemAraligi(90, Simdi).Baslangic);
-        Assert.Throws<ArgumentException>(() => BakimRaporuKurallari.DonemAraligi(10, Simdi));
-        Assert.Throws<ArgumentException>(() => BakimRaporuKurallari.DonemAraligi(0, Simdi));
+        Assert.Throws<IsKuraliHatasi>(() => BakimRaporuKurallari.DonemAraligi(10, Simdi));
+        Assert.Throws<IsKuraliHatasi>(() => BakimRaporuKurallari.DonemAraligi(0, Simdi));
     }
 
     [Fact]
@@ -382,7 +382,7 @@ public class BakimRaporuVeriTestleri : IDisposable
     public async Task Rapor_SahiplikVeDonemDogrulanir()
     {
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _rapor.BakimRaporuAsync(_digerYasli.Id, 30, _elif.Id));
-        await Assert.ThrowsAsync<ArgumentException>(() => _rapor.BakimRaporuAsync(_yasli.Id, 14, _elif.Id));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _rapor.BakimRaporuAsync(_yasli.Id, 14, _elif.Id));
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _rapor.BakimRaporuAsync(9999, 30, null));
         Assert.Equal(["Ayşe"], (await _rapor.RaporYaslilariAsync(_elif.Id)).Select(y => y.Ad));
         Assert.Equal(2, (await _rapor.RaporYaslilariAsync(null)).Count);
@@ -436,7 +436,7 @@ public class BakimRaporuVeriTestleri : IDisposable
         Assert.Equal(1, (await _rapor.BildirimGecmisiAsync(new BildirimSorgusu(Baslangic: Simdi.AddDays(-2), Bitis: Simdi), 1, _elif.Id)).Toplam);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _rapor.BildirimGecmisiAsync(new BildirimSorgusu(YasliId: _digerYasli.Id), 1, _elif.Id));
-        await Assert.ThrowsAsync<ArgumentException>(() => _rapor.BildirimGecmisiAsync(new BildirimSorgusu(Baslangic: Simdi, Bitis: Simdi), 1, _elif.Id));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _rapor.BildirimGecmisiAsync(new BildirimSorgusu(Baslangic: Simdi, Bitis: Simdi), 1, _elif.Id));
         var (disa, kesildi) = await _rapor.BildirimleriDisaAktarAsync(new BildirimSorgusu(), _elif.Id);
         Assert.Equal((56, false), (disa.Count, kesildi));
     }

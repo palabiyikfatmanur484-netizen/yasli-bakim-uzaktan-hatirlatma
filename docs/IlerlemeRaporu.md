@@ -42,6 +42,7 @@ Proje planlanan takvimde. Kullanıcı yönetimi, veritabanı ve iki çekirdek mo
 1. ✅ **Yakın paneli ve acil durum (Hafta 11, `v0.4.0`):** durum kartları, açık olay rozeti, kendiliğinden yenileme, görülmeyen acilin yükseltilmesi, bildirim tercihi. Ayrıntı: [YakinPaneli.md](YakinPaneli.md).
 1. ✅ **Bakım raporu ve bildirimler (Hafta 12, `v0.5.0`):** dönemsel rapor, grafikler, eksik veri uyarıları, bildirim geçmişi, CSV, saklama süresi. Ayrıntı: [BakimRaporu.md](BakimRaporu.md).
 1. ✅ **Test ve hata ayıklama (Hafta 13, `v0.5.1`):** 346 test, kapsam %98,1 / %90,6, uç değer testleriyle 4 hata. Ayrıntı: [TestRaporu.md](TestRaporu.md), [HataListesi.md](HataListesi.md).
+1. ✅ **Dokümantasyon, arayüz, dağıtım (Hafta 14, `v0.6.0`):** kurulum/dağıtım rehberi, teknik doküman, erişilebilirlik iyileştirmeleri, Production ayarı, Docker, sağlık kontrolü; dağıtım denemesinde 3 hata. Ayrıntı: [Kurulum.md](Kurulum.md), [TeknikDokumantasyon.md](TeknikDokumantasyon.md), [Erisilebilirlik.md](Erisilebilirlik.md).
 2. **Yönetici ekranları:** yaşlı hesabı açma, bakıcı-yaşlı atama/kaldırma (şu an yalnızca örnek veriyle).
 3. **Güvenlik:** IP tabanlı hız sınırlama (`AddRateLimiter`).
 4. Her modül sonrası: uçtan uca senaryonun genişletilmesi, sürüm artırımı (`0.2.0`, …) ve CHANGELOG.

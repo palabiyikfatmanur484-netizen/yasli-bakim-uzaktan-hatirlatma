@@ -1,0 +1,30 @@
+# Yerel/deneme kurulumu: uygulama + SQL Server. Gizli değerler .env dosyasından gelir (.env depoya girmez; örnek: .env.example).
+# Çalıştırma:  cp .env.example .env  →  değerleri doldur  →  docker compose up --build
+# Not: Geliştirme makinesinde Docker olmadığı için denenmedi (docs/Kurulum.md).
+services:
+  veritabani:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_PAROLA:?SQL_PAROLA tanımlı değil (.env)}
+    volumes:
+      - sql-veri:/var/opt/mssql
+
+  uygulama:
+    build: .
+    depends_on:
+      - veritabani
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=veritabani;Database=YasliBakimDb;User Id=sa;Password=${SQL_PAROLA};TrustServerCertificate=True"
+      Veritabani__OtomatikMigration: "true"
+      Bildirim__Ntfy__Token: ${NTFY_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      YapayZeka__Etkin: ${YAPAY_ZEKA_ETKIN:-false}
+    volumes:
+      - anahtarlar:/home/app/anahtarlar
+
+volumes:
+  sql-veri:
+  anahtarlar:

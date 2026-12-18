@@ -193,7 +193,7 @@ public class BildirimTestleri : IDisposable
     [InlineData("türkçe-karakter")]
     public async Task GecersizKonu_Reddedilir(string konu)
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => _bildirim.KonuGuncelleAsync(_konusuz.Id, konu));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _bildirim.KonuGuncelleAsync(_konusuz.Id, konu));
         Assert.Null(_konusuz.BildirimKonusu);
     }
 

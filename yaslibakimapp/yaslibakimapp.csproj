@@ -21,4 +21,11 @@
     <UserSecretsId>866335ac-4bda-430b-9ed5-0babcf844588</UserSecretsId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- IsKuraliHatasi: sayfaların yakaladığı tek kullanıcı hatası tipi -->
+    <Using Include="YasliBakim.Business" />
+    <!-- Geliştirme ayarları (ayrıntılı hata sayfası) yayın çıktısına girmez. -->
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>

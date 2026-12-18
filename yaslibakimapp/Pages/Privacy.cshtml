@@ -1,8 +1,29 @@
 ﻿@page
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Gizlilik ve veri";
 }
 <h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<p class="lead">Bu uygulama bir eğitim projesidir. Örnek verilerin tamamı sentetiktir; gerçek kişilere ait değildir.</p>
+
+<h2 class="h4 mt-4">Hangi veriler tutulur?</h2>
+<ul>
+    <li><strong>Hesap:</strong> ad, e-posta, rol ve parolanın tek yönlü özeti (PBKDF2). Parolanın kendisi saklanmaz.</li>
+    <li><strong>Yaşlı profili:</strong> ad, doğum tarihi, kronik hastalıklar, acil durum notu.</li>
+    <li><strong>Günlük kayıtlar:</strong> hatırlatma onayları, ruh hali, ağrı seviyesi, aktiviteler.</li>
+    <li><strong>Olaylar ve bildirimler:</strong> kaçırılan ilaç, acil buton ve kime ne zaman bildirim gittiği.</li>
+    <li><strong>Konum:</strong> yalnızca acil butona basıldığında ve tarayıcı izin verirse; adresi çözmek için OpenStreetMap Nominatim'e yalnızca koordinat gönderilir.</li>
+</ul>
+
+<h2 class="h4 mt-4">Kim görür?</h2>
+<p>Bir yaşlının kayıtlarını yalnızca o yaşlıya atanmış bakıcılar/yakınlar ve yönetici görür. Yaşlı kendi panelini görür. Yetki her istekte sunucuda denetlenir.</p>
+
+<h2 class="h4 mt-4">Dışarıya ne gider?</h2>
+<ul>
+    <li><strong>Anlık bildirim (ntfy):</strong> yakının seçtiği konuya yaşlının adı, olayın türü ve kısa açıklaması (ör. kaçırılan hatırlatmanın başlığı) gider; acil butonda konum ve kayıtlı telefon da eklenir. ntfy konusunu bilen herkes bu mesajları okuyabilir. Bu yüzden konu adı tahmin edilmesi zor seçilmeli ya da ntfy erişim anahtarı kullanılmalıdır.</li>
+    <li><strong>Yapay zekâ analizi (isteğe bağlı):</strong> etkinse, haftalık aktivite sayıları ad ve kimlik bilgisi olmadan gönderilir.</li>
+</ul>
+
+<h2 class="h4 mt-4">Ne kadar saklanır?</h2>
+<p>Gönderilmiş ya da atlanmış bildirim kayıtları 180 gün sonra kendiliğinden silinir. Diğer kayıtlar bakım geçmişi için saklanır.</p>

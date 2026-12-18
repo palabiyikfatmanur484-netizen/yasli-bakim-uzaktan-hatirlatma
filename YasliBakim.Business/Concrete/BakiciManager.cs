@@ -33,7 +33,7 @@ public class BakiciManager : IBakiciService
         bakici.Eposta = bakici.Eposta.Trim().ToLowerInvariant();
         // Veritabanındaki UX_Bakici_Eposta indeksi de engeller; burada anlaşılır bir mesaj veriyoruz.
         if (await _repository.AnyAsync(b => b.Eposta == bakici.Eposta))
-            throw new InvalidOperationException("Bu e-posta adresi zaten kayıtlı.");
+            throw new IsKuraliHatasi("Bu e-posta adresi zaten kayıtlı.");
 
         await _repository.AddAsync(bakici);
         await _repository.SaveAsync();
@@ -43,7 +43,7 @@ public class BakiciManager : IBakiciService
     {
         bakici.Eposta = bakici.Eposta.Trim().ToLowerInvariant();
         if (await _repository.AnyAsync(b => b.Eposta == bakici.Eposta && b.Id != bakici.Id))
-            throw new InvalidOperationException("Bu e-posta adresi başka bir bakıcıya ait.");
+            throw new IsKuraliHatasi("Bu e-posta adresi başka bir bakıcıya ait.");
 
         _repository.Update(bakici);
         await _repository.SaveAsync();
@@ -67,7 +67,7 @@ public class BakiciManager : IBakiciService
         if (await _repository.GetByIdAsync(bakiciId) is null)
             throw new KeyNotFoundException($"Bakıcı bulunamadı (Id={bakiciId}).");
         if (await _yasliBakiciRepository.GetByKeyAsync(yasliId, bakiciId) is not null)
-            throw new InvalidOperationException("Bu bakıcı zaten bu yaşlıya atanmış.");
+            throw new IsKuraliHatasi("Bu bakıcı zaten bu yaşlıya atanmış.");
 
         await _yasliBakiciRepository.AddAsync(new YasliBakici
         {

@@ -1,6 +1,7 @@
 using YasliBakim.Business.YapayZeka;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using YasliBakim.Business.Abstract;
 using YasliBakim.Business.Concrete;
@@ -12,7 +13,11 @@ using YasliBakim.DataAccess.Seed;
 using YasliBakim.Business.Entegrasyon;
 using yaslibakimapp.Entegrasyon;
 using yaslibakimapp.Guvenlik;
+using yaslibakimapp;
 using yaslibakimapp.Servisler;
+
+// Uygulama yalnızca Türkçe: sunucunun dilinden bağımsız tr-TR biçimlendirme (Hafta 14, ayrıntı Kultur.cs).
+Kultur.VarsayilaniAyarla();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,9 +50,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-// Veri katmanı
-builder.Services.AddDbContext<YasliBakimDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Veri katmanı. Bağlantı dizesi yoksa uygulama hemen ve anlaşılır bir mesajla durur; ilk istekte gizemli bir 500 vermez.
+// Canlıda appsettings.Production.json bunu bilerek boş bırakır: değer ortam değişkeninden gelmelidir (docs/Kurulum.md).
+var baglantiDizesi = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(baglantiDizesi))
+    throw new InvalidOperationException(
+        "Veritabanı bağlantı dizesi ayarlı değil. ConnectionStrings__DefaultConnection ortam değişkenini tanımlayın.");
+builder.Services.AddDbContext<YasliBakimDbContext>(options => options.UseSqlServer(baglantiDizesi));
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(EfGenericRepository<>));
 builder.Services.AddScoped<IYasliRepository, EfYasliRepository>();
 builder.Services.AddScoped<IBakiciRepository, EfBakiciRepository>();
@@ -92,6 +101,17 @@ builder.Services.AddHostedService<SessizlikKontrolServisi>();
 builder.Services.AddHostedService<AktiviteAnalizServisi>();
 builder.Services.AddHostedService<BildirimTemizlikServisi>();
 
+// Sağlık kontrolü (Hafta 14): barındırma ortamı /saglik adresini yoklar; veritabanına bağlanamıyorsa 503 döner.
+builder.Services.AddHealthChecks().AddCheck<VeritabaniSaglikKontrolu>("veritabani");
+
+// Oturum çerezini şifreleyen anahtarlar. Varsayılan olarak bellekte/kullanıcı profilinde tutulur: konteyner yeniden
+// başlayınca anahtar değişir ve herkesin oturumu düşer. Kalıcı bir klasör (birim/volume) verilirse oraya yazılır.
+var anahtarKlasoru = builder.Configuration["VeriKoruma:AnahtarKlasoru"];
+if (!string.IsNullOrWhiteSpace(anahtarKlasoru))
+    builder.Services.AddDataProtection()
+        .SetApplicationName("YasliBakim")
+        .PersistKeysToFileSystem(new DirectoryInfo(anahtarKlasoru));
+
 var app = builder.Build();
 
 // Geliştirme ortamında bekleyen migration'ları uygula ve boşsa sentetik örnek veriyi yükle.
@@ -104,6 +124,13 @@ if (app.Environment.IsDevelopment())
     await OrnekVeri.YukleAsync(context);
     await OrnekVeri.KullanicilariYukleAsync(context, hasher.Hashle);
 }
+else if (app.Configuration.GetValue<bool>("Veritabani:OtomatikMigration"))
+{
+    // Canlıda varsayılan kapalı: şema bilinçli olarak database/01_sema.sql (idempotent) ile güncellenir.
+    // Tek örnekli küçük kurulumlarda açılabilir. Örnek veri ve demo hesapları canlıda HİÇBİR ZAMAN yüklenmez.
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<YasliBakimDbContext>().Database.MigrateAsync();
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -113,7 +140,12 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// 404, 400 gibi durum kodlarında boş sayfa yerine Türkçe açıklama (durum kodu korunur).
+app.UseStatusCodePagesWithReExecute("/Durum/{0}");
+
 app.UseHttpsRedirection();
+
+app.UseRequestLocalization(Kultur.IstekSecenekleri());
 
 app.UseRouting();
 
@@ -125,6 +157,7 @@ app.UseAuthorization();
 app.MapStaticAssets().AllowAnonymous();
 app.MapRazorPages()
    .WithStaticAssets();
+app.MapHealthChecks("/saglik").AllowAnonymous();
 
 app.Run();
 

@@ -125,7 +125,7 @@ public class IndexModel : PageModel
         {
             return Forbid();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or ArgumentException)
+        catch (Exception ex) when (ex is IsKuraliHatasi or KeyNotFoundException)
         {
             Hata = ex.Message;
         }

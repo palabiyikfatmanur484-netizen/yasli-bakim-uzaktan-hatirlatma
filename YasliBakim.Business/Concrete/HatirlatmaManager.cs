@@ -44,7 +44,7 @@ public class HatirlatmaManager : IHatirlatmaService
         if (await _yasliRepository.GetByIdAsync(hatirlatma.YasliId) is null)
             throw new KeyNotFoundException($"Yaşlı bulunamadı (Id={hatirlatma.YasliId}).");
         if (hatirlatma.BaslangicTarihi < Bugun)
-            throw new ArgumentException("Başlangıç tarihi geçmişte olamaz.");
+            throw new IsKuraliHatasi("Başlangıç tarihi geçmişte olamaz.");
 
         Normallestir(hatirlatma);
         await Dogrula(hatirlatma);
@@ -62,7 +62,7 @@ public class HatirlatmaManager : IHatirlatmaService
 
         // Başlangıç ancak değiştirildiyse bugünden önce olamaz (eski günlük hatırlatma düzenlenebilsin).
         if (girdi.BaslangicTarihi != mevcut.BaslangicTarihi && girdi.BaslangicTarihi < Bugun)
-            throw new ArgumentException("Başlangıç tarihi geçmişte olamaz.");
+            throw new IsKuraliHatasi("Başlangıç tarihi geçmişte olamaz.");
 
         // Formdan gelen nesne doğrudan kaydedilmez (overposting): yalnızca izin verilen alanlar kopyalanır.
         // YasliId, OlusturanBakiciId, OlusturmaTarihi ve AktifMi değişmez.
@@ -92,9 +92,9 @@ public class HatirlatmaManager : IHatirlatmaService
         var hatirlatma = await _repository.GetByIdAsync(id)
             ?? throw new KeyNotFoundException($"Hatırlatma bulunamadı (Id={id}).");
         if (hatirlatma.BitisTarihi < Bugun)
-            throw new InvalidOperationException("Süresi bitmiş hatırlatma aktif edilemez; bitiş tarihini güncelleyin.");
+            throw new IsKuraliHatasi("Süresi bitmiş hatırlatma aktif edilemez; bitiş tarihini güncelleyin.");
         if (await _repository.AyniHatirlatmaVarMiAsync(hatirlatma.YasliId, hatirlatma.Baslik, hatirlatma.Saat, hatirlatma.Id))
-            throw new InvalidOperationException("Bu saatte aynı başlıklı aktif bir hatırlatma zaten var.");
+            throw new IsKuraliHatasi("Bu saatte aynı başlıklı aktif bir hatırlatma zaten var.");
 
         hatirlatma.AktifMi = true;
         await _repository.SaveAsync();
@@ -106,7 +106,7 @@ public class HatirlatmaManager : IHatirlatmaService
         var hatirlatma = await _repository.GetByIdAsync(id)
             ?? throw new KeyNotFoundException($"Hatırlatma bulunamadı (Id={id}).");
         if (await _aktiviteRepository.AnyAsync(a => a.HatirlatmaId == id))
-            throw new InvalidOperationException("Bu hatırlatmanın onay geçmişi var; silmek yerine pasife alın.");
+            throw new IsKuraliHatasi("Bu hatırlatmanın onay geçmişi var; silmek yerine pasife alın.");
 
         _repository.Delete(hatirlatma);
         await _repository.SaveAsync();
@@ -124,19 +124,19 @@ public class HatirlatmaManager : IHatirlatmaService
     private async Task Dogrula(Hatirlatma h)
     {
         if (h.Baslik.Length == 0)
-            throw new ArgumentException("Başlık boş olamaz.");
+            throw new IsKuraliHatasi("Başlık boş olamaz.");
         if (h.Baslik.Length > 100)
-            throw new ArgumentException("Başlık en fazla 100 karakter olabilir.");
+            throw new IsKuraliHatasi("Başlık en fazla 100 karakter olabilir.");
         if (h.Aciklama?.Length > 500)
-            throw new ArgumentException("Açıklama en fazla 500 karakter olabilir.");
+            throw new IsKuraliHatasi("Açıklama en fazla 500 karakter olabilir.");
         // Formdan uydurma bir sayı (ör. Tur=42) gelirse reddedilir.
         if (!Enum.IsDefined(h.Tur))
-            throw new ArgumentException("Geçersiz hatırlatma türü.");
+            throw new IsKuraliHatasi("Geçersiz hatırlatma türü.");
         if (!Enum.IsDefined(h.Tekrar))
-            throw new ArgumentException("Geçersiz tekrar tipi.");
+            throw new IsKuraliHatasi("Geçersiz tekrar tipi.");
         if (h.BitisTarihi is not null && h.BitisTarihi < h.BaslangicTarihi)
-            throw new ArgumentException("Bitiş tarihi başlangıç tarihinden önce olamaz.");
+            throw new IsKuraliHatasi("Bitiş tarihi başlangıç tarihinden önce olamaz.");
         if (await _repository.AyniHatirlatmaVarMiAsync(h.YasliId, h.Baslik, h.Saat, h.Id))
-            throw new InvalidOperationException("Bu saatte aynı başlıklı aktif bir hatırlatma zaten var.");
+            throw new IsKuraliHatasi("Bu saatte aynı başlıklı aktif bir hatırlatma zaten var.");
     }
 }

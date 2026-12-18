@@ -111,13 +111,13 @@ public class AktiviteTestleri : IDisposable
     [InlineData(-1)]
     [InlineData(11)]
     public async Task GunlukDurum_AgriSeviyesiSinirDisindaReddedilir(int agri) =>
-        await Assert.ThrowsAsync<ArgumentException>(() => _aktivite.GunlukDurumBildirAsync(_yasliId, RuhHali.Normal, agri));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _aktivite.GunlukDurumBildirAsync(_yasliId, RuhHali.Normal, agri));
 
     [Fact]
     public async Task GunlukDurum_GecersizRuhHaliVeUzunNotReddedilir()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => _aktivite.GunlukDurumBildirAsync(_yasliId, (RuhHali)42));
-        await Assert.ThrowsAsync<ArgumentException>(() =>
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _aktivite.GunlukDurumBildirAsync(_yasliId, (RuhHali)42));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() =>
             _aktivite.GunlukDurumBildirAsync(_yasliId, RuhHali.Normal, not: new string('x', 501)));
         Assert.Equal(0, await _db.Context.AktiviteKayitlari.CountAsync());
     }
@@ -150,19 +150,19 @@ public class AktiviteTestleri : IDisposable
     [InlineData(0)]
     [InlineData(481)]
     public async Task Aktivite_SureSinirDisindaReddedilir(int sure) =>
-        await Assert.ThrowsAsync<ArgumentException>(() => AktiviteEkleAsync(sure: sure));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => AktiviteEkleAsync(sure: sure));
 
     [Fact]
     public async Task Aktivite_GelecekZamanReddedilirKucukSaatFarkinaIzinVerilir()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => AktiviteEkleAsync(zaman: Bugun1200.AddMinutes(30)));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => AktiviteEkleAsync(zaman: Bugun1200.AddMinutes(30)));
         await AktiviteEkleAsync(zaman: Bugun1200.AddMinutes(3));
     }
 
     [Fact]
     public async Task Aktivite_IkiGundenEskiZamanReddedilir()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => AktiviteEkleAsync(zaman: Bugun1200.AddHours(-49)));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => AktiviteEkleAsync(zaman: Bugun1200.AddHours(-49)));
         await AktiviteEkleAsync(zaman: Bugun1200.AddHours(-47));
     }
 
@@ -170,7 +170,7 @@ public class AktiviteTestleri : IDisposable
     public async Task Aktivite_AyniDakikadaAyniAktiviteIkiKezKaydedilmez()
     {
         await AktiviteEkleAsync(zaman: Bugun1200.AddMinutes(-10));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => AktiviteEkleAsync(zaman: Bugun1200.AddMinutes(-10).AddSeconds(30)));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => AktiviteEkleAsync(zaman: Bugun1200.AddMinutes(-10).AddSeconds(30)));
         // Aynı saatte farklı bir aktivite olabilir.
         await AktiviteEkleAsync(zaman: Bugun1200.AddMinutes(-10), kategori: AktiviteKategorisi.Sosyal);
     }
@@ -178,7 +178,7 @@ public class AktiviteTestleri : IDisposable
     [Fact]
     public async Task Aktivite_GecersizKategoriVeOlmayanYasliReddedilir()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => AktiviteEkleAsync(kategori: (AktiviteKategorisi)42));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => AktiviteEkleAsync(kategori: (AktiviteKategorisi)42));
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _aktivite.AktiviteEkleAsync(new AktiviteGirdisi(9999, null, AktiviteKategorisi.Hobi, 30, Bugun1200)));
     }
@@ -215,14 +215,14 @@ public class AktiviteTestleri : IDisposable
     {
         var kayit = await AktiviteEkleAsync();
         _saat.IleriAl(TimeSpan.FromHours(25));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _aktivite.AktiviteSilAsync(kayit.Id, _yasliId, null));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _aktivite.AktiviteSilAsync(kayit.Id, _yasliId, null));
     }
 
     [Fact]
     public async Task Sil_GunlukDurumVeHatirlatmaOnayiSilinemez()
     {
         var durum = await _aktivite.GunlukDurumBildirAsync(_yasliId, RuhHali.Kotu);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _aktivite.AktiviteSilAsync(durum.Id, _yasliId, null));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _aktivite.AktiviteSilAsync(durum.Id, _yasliId, null));
         Assert.Equal(1, await _db.Context.Olaylar.CountAsync());
     }
 
@@ -245,11 +245,25 @@ public class AktiviteTestleri : IDisposable
         Assert.All(aktiviteler, a => Assert.Equal(AktiviteTuru.Aktivite, a.Tur));
     }
 
+    // Hafta 14 (hata #19, #20): takvimin iki ucunda "bitiş + 1 gün" ve "gün − 1" taşıyordu. Sayfadaki geniş catch
+    // bunu gizleyip kullanıcıya .NET'in İngilizce taşma mesajını gösteriyordu; catch daraltılınca ortaya çıktı.
+    [Fact]
+    public async Task Gecmis_TakviminUclarindaTasmaz()
+    {
+        var ilk = await _aktivite.GunlukOzetAsync(_yasliId, DateOnly.MinValue, DateOnly.MinValue.AddDays(2));
+        Assert.Equal([DateOnly.MinValue.AddDays(2), DateOnly.MinValue.AddDays(1), DateOnly.MinValue], ilk.Select(g => g.Gun));
+
+        var son = await _aktivite.GunlukOzetAsync(_yasliId, DateOnly.MaxValue.AddDays(-2), DateOnly.MaxValue);
+        Assert.Equal(DateOnly.MaxValue, son[0].Gun);
+        Assert.Equal(3, son.Count);
+        Assert.Empty(await _aktivite.GecmisAsync(_yasliId, DateOnly.MaxValue, DateOnly.MaxValue));
+    }
+
     [Fact]
     public async Task Gecmis_GecersizAralikReddedilir()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => _aktivite.GecmisAsync(_yasliId, Bugun, Bugun.AddDays(-1)));
-        await Assert.ThrowsAsync<ArgumentException>(() => _aktivite.GecmisAsync(_yasliId, Bugun.AddDays(-31), Bugun));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _aktivite.GecmisAsync(_yasliId, Bugun, Bugun.AddDays(-1)));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _aktivite.GecmisAsync(_yasliId, Bugun.AddDays(-31), Bugun));
         await _aktivite.GecmisAsync(_yasliId, Bugun.AddDays(-30), Bugun);     // 31 gün: sınırda
     }
 

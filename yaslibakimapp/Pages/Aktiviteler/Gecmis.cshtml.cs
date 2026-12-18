@@ -66,7 +66,7 @@ public class GecmisModel : PageModel
             Ozet = await _aktiviteService.GunlukOzetAsync(Yasli.Id, Baslangic.Value, Bitis.Value);
             Kayitlar = await _aktiviteService.GecmisAsync(Yasli.Id, Baslangic.Value, Bitis.Value, Tur);
         }
-        catch (ArgumentException ex)
+        catch (IsKuraliHatasi ex)
         {
             // Geçersiz aralıkta hata gösterilir ve varsayılan son 7 güne dönülür.
             Hata = ex.Message;
@@ -97,7 +97,7 @@ public class GecmisModel : PageModel
         {
             return Forbid();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException)
+        catch (Exception ex) when (ex is IsKuraliHatasi or KeyNotFoundException)
         {
             Mesaj = ex.Message;
         }

@@ -60,7 +60,7 @@ public class PanelimModel : PageModel
         {
             return Forbid();
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KeyNotFoundException)
+        catch (Exception ex) when (ex is IsKuraliHatasi or KeyNotFoundException)
         {
             Hata = ex.Message;
         }
@@ -80,7 +80,7 @@ public class PanelimModel : PageModel
             await _aktiviteService.GunlukDurumBildirAsync(User.YasliId()!.Value, ruhHali.Value, agri, not);
             Mesaj = "Bugünkü durumunuz kaydedildi.";
         }
-        catch (ArgumentException ex)
+        catch (IsKuraliHatasi ex)
         {
             Hata = ex.Message;
         }

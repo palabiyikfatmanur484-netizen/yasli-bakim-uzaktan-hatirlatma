@@ -30,9 +30,9 @@ public class AktiviteManager : IAktiviteService
     public async Task<AktiviteKaydi> GunlukDurumBildirAsync(int yasliId, RuhHali ruhHali, int? agriSeviyesi = null, string? not = null)
     {
         if (!Enum.IsDefined(ruhHali))
-            throw new ArgumentException("Geçersiz ruh hali.");
+            throw new IsKuraliHatasi("Geçersiz ruh hali.");
         if (agriSeviyesi is < 0 or > AktiviteKurallari.EnYuksekAgri)
-            throw new ArgumentException($"Ağrı seviyesi 0 ile {AktiviteKurallari.EnYuksekAgri} arasında olmalı.");
+            throw new IsKuraliHatasi($"Ağrı seviyesi 0 ile {AktiviteKurallari.EnYuksekAgri} arasında olmalı.");
         not = NotuNormallestir(not);
 
         var simdi = Simdi;
@@ -75,23 +75,23 @@ public class AktiviteManager : IAktiviteService
         if (await _yasliRepository.GetByIdAsync(girdi.YasliId) is null)
             throw new KeyNotFoundException($"Yaşlı bulunamadı (Id={girdi.YasliId}).");
         if (!Enum.IsDefined(girdi.Kategori))
-            throw new ArgumentException("Geçersiz aktivite türü.");
+            throw new IsKuraliHatasi("Geçersiz aktivite türü.");
         if (girdi.SureDakika is < AktiviteKurallari.EnKisaSure or > AktiviteKurallari.EnUzunSure)
-            throw new ArgumentException($"Süre {AktiviteKurallari.EnKisaSure} ile {AktiviteKurallari.EnUzunSure} dakika arasında olmalı.");
+            throw new IsKuraliHatasi($"Süre {AktiviteKurallari.EnKisaSure} ile {AktiviteKurallari.EnUzunSure} dakika arasında olmalı.");
 
         var simdi = Simdi;
         // Saniyeler atılır: aynı dakikadaki çift gönderim aşağıda yakalanabilsin.
         var zaman = new DateTime(girdi.Zaman.Year, girdi.Zaman.Month, girdi.Zaman.Day, girdi.Zaman.Hour, girdi.Zaman.Minute, 0);
         if (zaman > simdi + AktiviteKurallari.IleriTolerans)
-            throw new ArgumentException("Henüz yapılmamış bir aktivite kaydedilemez.");
+            throw new IsKuraliHatasi("Henüz yapılmamış bir aktivite kaydedilemez.");
         if (zaman < simdi - AktiviteKurallari.GeriyeDonukSinir)
-            throw new ArgumentException("En fazla 2 gün öncesine ait aktivite kaydedilebilir.");
+            throw new IsKuraliHatasi("En fazla 2 gün öncesine ait aktivite kaydedilebilir.");
         var not = NotuNormallestir(girdi.Not);
 
         // Butona iki kez basılması (yaşlı kullanıcılarda sık) aynı aktiviteyi iki kez yazmasın.
         if (await _repository.AnyAsync(a => a.YasliId == girdi.YasliId && a.Tur == AktiviteTuru.Aktivite
                                             && a.Kategori == girdi.Kategori && a.KayitZamani == zaman))
-            throw new InvalidOperationException("Bu aktivite bu saatte zaten kaydedilmiş.");
+            throw new IsKuraliHatasi("Bu aktivite bu saatte zaten kaydedilmiş.");
 
         var kayit = new AktiviteKaydi
         {
@@ -118,11 +118,11 @@ public class AktiviteManager : IAktiviteService
         if (kayit.YasliId != yasliId)
             throw new UnauthorizedAccessException("Bu kayıt size ait değil.");
         if (kayit.Tur != AktiviteTuru.Aktivite)
-            throw new InvalidOperationException("Hatırlatma onayları ve günlük durum kayıtları silinemez.");
+            throw new IsKuraliHatasi("Hatırlatma onayları ve günlük durum kayıtları silinemez.");
         if (kayit.KaydedenBakiciId != bakiciId)
             throw new UnauthorizedAccessException("Kaydı yalnızca onu giren kişi silebilir.");
         if (!AktiviteKurallari.SilinebilirMi(kayit, bakiciId, Simdi))
-            throw new InvalidOperationException("Kayıt 24 saatten eski olduğu için silinemez.");
+            throw new IsKuraliHatasi("Kayıt 24 saatten eski olduğu için silinemez.");
 
         _repository.Delete(kayit);
         await _repository.SaveAsync();
@@ -132,9 +132,10 @@ public class AktiviteManager : IAktiviteService
     {
         AraligiDogrula(baslangic, bitis);
         if (tur is not null && !Enum.IsDefined(tur.Value))
-            throw new ArgumentException("Geçersiz kayıt türü.");
-        return _repository.GetGecmisAsync(yasliId, baslangic.ToDateTime(TimeOnly.MinValue),
-            bitis.AddDays(1).ToDateTime(TimeOnly.MinValue), tur);
+            throw new IsKuraliHatasi("Geçersiz kayıt türü.");
+        // Bitiş günü dahil: üst sınır ertesi günün başı. Takvimin son günü (31.12.9999) için ertesi gün yoktur (Hafta 14, hata #19).
+        var ust = bitis < DateOnly.MaxValue ? bitis.AddDays(1).ToDateTime(TimeOnly.MinValue) : DateTime.MaxValue;
+        return _repository.GetGecmisAsync(yasliId, baslangic.ToDateTime(TimeOnly.MinValue), ust, tur);
     }
 
     public async Task<List<GunOzeti>> GunlukOzetAsync(int yasliId, DateOnly baslangic, DateOnly bitis)
@@ -145,8 +146,10 @@ public class AktiviteManager : IAktiviteService
         var gunlere = kayitlar.ToLookup(a => DateOnly.FromDateTime(a.PlanlananZaman ?? a.KayitZamani));
 
         var ozet = new List<GunOzeti>();
-        for (var gun = bitis; gun >= baslangic; gun = gun.AddDays(-1))
+        // Gün numarasıyla geri sayılır: "gun.AddDays(-1)" takvimin ilk gününde (01.01.0001) taşıyordu (Hafta 14, hata #20).
+        for (var n = bitis.DayNumber; n >= baslangic.DayNumber; n--)
         {
+            var gun = DateOnly.FromDayNumber(n);
             var g = gunlere[gun].ToList();
             var onaylar = g.Where(a => a.Tur == AktiviteTuru.HatirlatmaOnayi).ToList();
             var aktiviteler = g.Where(a => a.Tur == AktiviteTuru.Aktivite).ToList();
@@ -164,9 +167,9 @@ public class AktiviteManager : IAktiviteService
     private static void AraligiDogrula(DateOnly baslangic, DateOnly bitis)
     {
         if (bitis < baslangic)
-            throw new ArgumentException("Bitiş tarihi başlangıçtan önce olamaz.");
+            throw new IsKuraliHatasi("Bitiş tarihi başlangıçtan önce olamaz.");
         if (bitis.DayNumber - baslangic.DayNumber + 1 > AktiviteKurallari.GecmisEnFazlaGun)
-            throw new ArgumentException($"En fazla {AktiviteKurallari.GecmisEnFazlaGun} günlük geçmiş gösterilebilir.");
+            throw new IsKuraliHatasi($"En fazla {AktiviteKurallari.GecmisEnFazlaGun} günlük geçmiş gösterilebilir.");
     }
 
     private static string? NotuNormallestir(string? not)
@@ -175,7 +178,7 @@ public class AktiviteManager : IAktiviteService
             return null;
         not = not.Trim();
         if (not.Length > AktiviteKurallari.NotUzunlugu)
-            throw new ArgumentException($"Not en fazla {AktiviteKurallari.NotUzunlugu} karakter olabilir.");
+            throw new IsKuraliHatasi($"Not en fazla {AktiviteKurallari.NotUzunlugu} karakter olabilir.");
         return not;
     }
 

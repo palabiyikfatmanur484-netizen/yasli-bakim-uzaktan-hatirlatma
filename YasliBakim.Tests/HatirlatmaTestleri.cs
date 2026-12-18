@@ -56,14 +56,14 @@ public class HatirlatmaTestleri : IDisposable
     {
         var h = new Hatirlatma { YasliId = _yasliId, Baslik = "X", Saat = new TimeOnly(8, 0), Tekrar = TekrarTipi.Gunluk,
                                  Tur = HatirlatmaTuru.Ilac, BaslangicTarihi = Bugun.AddDays(-1) };
-        await Assert.ThrowsAsync<ArgumentException>(() => _hatirlatma.EkleAsync(h));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _hatirlatma.EkleAsync(h));
     }
 
     [Fact]
     public async Task Ekle_AyniSaatteAyniBaslikIkinciKezEklenemez()
     {
         await EkleAsync();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => EkleAsync());
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => EkleAsync());
         // Farklı başlık aynı saatte olabilir.
         await EkleAsync(baslik: "Su iç", tur: HatirlatmaTuru.SuIcme);
     }
@@ -73,7 +73,7 @@ public class HatirlatmaTestleri : IDisposable
     {
         var h = new Hatirlatma { YasliId = _yasliId, Baslik = "X", Saat = new TimeOnly(8, 0), Tekrar = (TekrarTipi)42,
                                  Tur = HatirlatmaTuru.Ilac, BaslangicTarihi = Bugun };
-        await Assert.ThrowsAsync<ArgumentException>(() => _hatirlatma.EkleAsync(h));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _hatirlatma.EkleAsync(h));
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class HatirlatmaTestleri : IDisposable
     public async Task Onay_ErkenYapilamaz()
     {
         var h = await EkleAsync();                        // saat 06:30, ilaç 08:00
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _takip.YanitlaAsync(_yasliId, h.Id, Bugun0800, alindi: true));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _takip.YanitlaAsync(_yasliId, h.Id, Bugun0800, alindi: true));
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class HatirlatmaTestleri : IDisposable
         _saat.Ayarla(Bugun0800);
         await _takip.YanitlaAsync(_yasliId, h.Id, Bugun0800, alindi: true);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _takip.YanitlaAsync(_yasliId, h.Id, Bugun0800, alindi: false));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _takip.YanitlaAsync(_yasliId, h.Id, Bugun0800, alindi: false));
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public class HatirlatmaTestleri : IDisposable
     {
         var h = await EkleAsync();
         _saat.Ayarla(Bugun0800);
-        await Assert.ThrowsAsync<ArgumentException>(() => _takip.YanitlaAsync(_yasliId, h.Id, Bugun0800.AddMinutes(5), alindi: true));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _takip.YanitlaAsync(_yasliId, h.Id, Bugun0800.AddMinutes(5), alindi: true));
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class HatirlatmaTestleri : IDisposable
         Assert.Single(await _db.Context.Olaylar.ToListAsync());
 
         // Süre dolduktan sonra artık onaylanamaz.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _takip.YanitlaAsync(_yasliId, h.Id, Bugun0800, alindi: true));
+        await Assert.ThrowsAsync<IsKuraliHatasi>(() => _takip.YanitlaAsync(_yasliId, h.Id, Bugun0800, alindi: true));
     }
 
     [Fact]

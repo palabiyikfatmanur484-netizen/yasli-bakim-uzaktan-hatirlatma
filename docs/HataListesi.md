@@ -1,8 +1,8 @@
-# Düzeltilen Hata Listesi (Hafta 13)
+# Düzeltilen Hata Listesi (Hafta 13, Hafta 14'te güncellendi)
 
 Proje boyunca bulunup düzeltilen hatalar, nasıl bulundukları ve hangi testin bunları bir daha olmaktan koruduğu. Kaynaklar: [CHANGELOG](../CHANGELOG.md) "Düzeltildi" bölümleri, haftalık dokümanlar ve [yapay zekâ kullanım günlüğü](YapayZekaGunlugu.md). Bir hatanın baştan sona ayıklanışı: [Hata Ayıklama Raporu](HataAyiklamaRaporu.md) (#15).
 
-**Bulunma yolu:** *Entegrasyon* (modüller birleştirilirken), *Canlı deneme* (LocalDB / gerçek servisle), *İnceleme* (kod okuma), *Sınır testi* (uç değer testi), *Ekran görüntüsü*, *Test* (yazılan test kırmızıya döndü).
+**Bulunma yolu:** *Entegrasyon* (modüller birleştirilirken), *Canlı deneme* (LocalDB / gerçek servisle), *İnceleme* (kod okuma), *Sınır testi* (uç değer testi), *Ekran görüntüsü*, *Test* (yazılan test kırmızıya döndü), *Dağıtım denemesi* (yayın çıktısı canlı ayarlarla).
 
 | # | Hafta | Hata | Etki | Nasıl bulundu | Kök neden | Düzeltme | Koruyan test |
 |---|---|---|---|---|---|---|---|
@@ -24,6 +24,9 @@ Proje boyunca bulunup düzeltilen hatalar, nasıl bulundukları ve hangi testin 
 | 16 | 13 | Bitiş tarihi 31.12.9999 seçilince teknik hata mesajı | Geçerli girdi reddediliyor, kullanıcı "Value to add was out of range" görüyor | Sınır testi | "Bitiş günü dahil" için `AddDays(1)`; ertesi gün yok | Takvimin son günü = üst sınır yok | `TakviminSonGunu_BitisOlarakKabulEdilir` |
 | 17 | 13 | Geniş `catch (ArgumentException)` programlama hatalarını kullanıcıya "doğrulama mesajı" olarak gösteriyordu | Hata gizleniyor, günlüğe düşmüyor; teknik ayrıntı kullanıcıya | Hata ayıklama (#15 sırasında) | `ArgumentOutOfRangeException` da `ArgumentException`'dan türüyor | Bildirim geçmişinde yalnızca düz `ArgumentException` yakalanıyor | #15 ve #16 testleri |
 | 18 | 13 | Aktivite geçmişinde bitiş 01.01.0001 → 500 | Sayfa çöküyor | Sınır testi | Varsayılan başlangıç `Bitis.AddDays(-6)` taşıyordu (`try` dışında) | En erken tarihte durulur | `AktiviteGecmisi_UcTarihlerdeSunucuHatasiVermez` (5 durum) |
+| 19 | 14 | Aktivite geçmişinde bitiş 31.12.9999 → kullanıcıya "Value to add was out of range" | Geçerli girdi reddediliyor, İngilizce teknik mesaj | Hata tipi daraltılınca (#17'nin kalıcı çözümü) test kırmızıya döndü | Serviste `bitis.AddDays(1)`; sayfadaki geniş `catch` taşmayı "doğrulama mesajı" gibi gösteriyordu | Takvimin son gününde üst sınır `DateTime.MaxValue` | `Gecmis_TakviminUclarindaTasmaz`, `AktiviteGecmisi_UcTarihlerdeSunucuHatasiVermez` |
+| 20 | 14 | Aktivite geçmişinde başlangıç 01.01.0001 → aynı teknik mesaj | Aynı | Aynı | Günlük özet döngüsü `gun.AddDays(-1)` ile takvimin başından geriye gidiyordu | Döngü gün numarasıyla (`DayNumber`) | Aynı |
+| 21 | 14 | Gün adları ve ondalık ayırıcı sunucunun diline bağlıydı | Linux konteynerinde / İngilizce sunucuda "Pzt" yerine "Mon", form sayıları farklı okunur | Dağıtım denemesi (inceleme) | Kültür hiç ayarlanmamıştı; geliştirme makinesi tr-TR olduğu için görünmüyordu | `Kultur.cs`: istek ve arka plan için tr-TR | `SunucuDiliIngilizceOlsaBile_GunAdlariTurkce` (düzeltme kaldırılınca kırıldığı görüldü) |
 
 ## Özet
 
@@ -32,14 +35,16 @@ Proje boyunca bulunup düzeltilen hatalar, nasıl bulundukları ve hangi testin 
 | İnceleme (kod / belge okuma) | 6 (#3, #4, #6, #7, #10, #11) |
 | Test (yazılan test kırmızıya döndü) | 4 (#1, #9, #12, #14) |
 | Sınır testi | 4 (#15, #16, #17, #18) |
+| Hata tipinin daraltılması | 2 (#19, #20) |
+| Dağıtım denemesi | 1 (#21) |
 | Entegrasyon / demo | 2 (#2, #5) |
 | Canlı deneme | 1 (#8) |
 | Ekran görüntüsü | 1 (#13) |
 
-- 18 hatanın 4'ü test kodunun ya da test verisinin hatasıydı (#1, #6, #9, #14). Testler de kod olduğu için hata içerir; "test geçiyor" ile "doğru şey test ediliyor" aynı değildir (#6 bunun en açık örneği).
+- 21 hatanın 4'ü test kodunun ya da test verisinin hatasıydı (#1, #6, #9, #14). Testler de kod olduğu için hata içerir; "test geçiyor" ile "doğru şey test ediliyor" aynı değildir (#6 bunun en açık örneği).
 - 3 güvenlik ya da veri doğruluğu hatası (#3, #7, #15) en önemlileri; üçü de artık testle korunuyor.
 - Hafta 13'teki dört hatanın hepsi **sınır değerlerinden** çıktı. Kapsam %98 iken bulundular: kapsam bir satırın çalıştığını gösterir, her girdide doğru çalıştığını göstermez.
 
-## Kalan risk
+## Kalan risk (Hafta 13) → çözüldü (Hafta 14)
 
-Geniş `catch (ArgumentException ex)` kalıbı dört yerde daha var (`Aktiviteler/Gecmis`, `Hesap/Bildirim` ×2, `Panelim`). Şu anda bunların `try` bloklarında yalnızca iş katmanının doğrulama hataları oluşabiliyor (iş katmanı `ArgumentOutOfRangeException` fırlatmıyor). Yine de ileride aynı sorunu yaratmamaları için Hafta 14'te tek bir doğrulama hatası türüne geçilmesi planlandı.
+Hafta 13'te geniş `catch (ArgumentException)` kalıbının dört yerde daha kaldığı yazılmıştı. Hafta 14'te iş katmanının kullanıcıya gösterilecek 44 hatasının tamamı tek bir tipe, `IsKuraliHatasi`'na geçirildi. Sayfalar artık yalnızca bu tipi yakalıyor. Tahmin edilenden kötüsü çıktı: "şu anda yalnızca doğrulama hataları oluşabilir" varsayımı yanlıştı. Daraltma yapılır yapılmaz iki gizli taşma hatası (#19, #20) testte kırmızıya döndü. Hafta 13'teki sınır testleri bu durumları zaten deniyordu, ama geniş `catch` hatayı 200 yanıtlı bir "doğrulama mesajına" çevirdiği için geçiyordu.

@@ -2,7 +2,7 @@
 
 Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatırlatan; günlük durumlarını kaydeden ve olağan dışı bir durumda (kaçırılan ilaç, acil buton vb.) yakınlarını bilgilendiren web uygulaması.
 
-> **Durum:** Hafta 13: **`v0.5.1`, Test ve hata ayıklama.** 346 test (birim, bileşen, sayfa, uçtan uca), satır kapsamı %98,1 / dal %90,6; uç değer testleriyle bulunan 4 hata düzeltildi. Ayrıntı: [test raporu](docs/TestRaporu.md), [hata listesi](docs/HataListesi.md), [hata ayıklama raporu](docs/HataAyiklamaRaporu.md) · Önceki hafta: [docs/BakimRaporu.md](docs/BakimRaporu.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
+> **Durum:** Hafta 14: **`v0.6.0`, Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı.** 353 test. Canlı ortam ayarı, Docker, sağlık kontrolü, erişilebilirlik iyileştirmeleri. Başlangıç için: [Kurulum ve dağıtım](docs/Kurulum.md) · [Teknik dokümantasyon](docs/TeknikDokumantasyon.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Modüller
 
@@ -23,12 +23,17 @@ Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatı
 - ASP.NET Core Razor Pages
 - Entity Framework Core 10 (SQL Server LocalDB)
 - Bootstrap 5
-- Harici servisler: [ntfy](https://ntfy.sh) (anlık bildirim), [OpenStreetMap Nominatim](https://nominatim.org) (adres)
+- Harici servisler: [ntfy](https://ntfy.sh) (anlık bildirim), [OpenStreetMap Nominatim](https://nominatim.org) (adres), [Claude API](https://docs.claude.com) (isteğe bağlı aktivite analizi)
+- Test: xUnit, bellekte SQLite, WebApplicationFactory
+- Dağıtım: Docker (çok aşamalı imaj), ortam değişkenleriyle yapılandırma
 
 ## Mimari
 
 Katmanlı mimari: **Sunum** (`yaslibakimapp`) → **İş** (`YasliBakim.Business`) → **Veri Erişim** (`YasliBakim.DataAccess`), ortak varlıklar `YasliBakim.Entities` içinde.
 
+- **Kurulum, ortam değişkenleri, canlıya alma:** [docs/Kurulum.md](docs/Kurulum.md)
+- **Teknik dokümantasyon (modüller, uç noktalar, arka plan işleri, hata yönetimi):** [docs/TeknikDokumantasyon.md](docs/TeknikDokumantasyon.md)
+- Arayüz ve erişilebilirlik: [docs/Erisilebilirlik.md](docs/Erisilebilirlik.md)
 - Mimari şema ve klasör yapısı: [docs/Mimari.md](docs/Mimari.md)
 - ER diyagramı ve ilişkiler: [docs/ER-Diyagrami.md](docs/ER-Diyagrami.md)
 - Veritabanı, kısıtlar, indeksler ve CRUD: [docs/Veritabani.md](docs/Veritabani.md)
@@ -48,13 +53,15 @@ Katmanlı mimari: **Sunum** (`yaslibakimapp`) → **İş** (`YasliBakim.Business
 Gereksinimler: [.NET 10 SDK](https://dotnet.microsoft.com/download), SQL Server LocalDB (Visual Studio ile gelir).
 
 ```bash
-git clone <depo-adresi>
-cd <depo-klasoru>
+git clone https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma.git
+cd yasli-bakim-uzaktan-hatirlatma
 dotnet build YasliBakim.slnx
 dotnet run --project yaslibakimapp
 ```
 
-Bağlantı dizesi `yaslibakimapp/appsettings.json` içindeki `DefaultConnection` alanındadır. Uygulama Development ortamında ilk açılışta veritabanını migration ile oluşturur ve sentetik örnek veriyi yükler.
+Uygulama Development ortamında ilk açılışta veritabanını (LocalDB) migration ile oluşturur ve sentetik örnek veriyi yükler. Hiçbir anahtar gerekmez. Sorun giderme: [docs/Kurulum.md](docs/Kurulum.md#sık-karşılaşılan-sorunlar).
+
+**Yapılandırma** ortam değişkenleriyle ezilir (`Bölüm:Anahtar` → `Bölüm__Anahtar`). Canlıda en az `ASPNETCORE_ENVIRONMENT=Production` ve `ConnectionStrings__DefaultConnection` gerekir; verilmezse uygulama nedenini yazarak durur. Tam liste ve Docker ile çalıştırma (`docker compose up`): [docs/Kurulum.md](docs/Kurulum.md#2-yapılandırma-ve-ortam-değişkenleri).
 
 **Gizli ayarlar** depoda tutulmaz. İsteğe bağlı ntfy erişim anahtarı:
 
@@ -77,7 +84,7 @@ Ayrıntı: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md#çalıştırma)
 `yonetici@ornek.test` (Yönetici), `selin@ornek.test` (Bakıcı), `ayse@ornek.test` (Yaşlı). Tam liste: [docs/Guvenlik.md](docs/Guvenlik.md#demo-hesapları-yalnızca-geliştirme-ortamı).
 
 ```bash
-dotnet test YasliBakim.slnx      # 346 test: birim, CRUD/kısıt, rol/sahiplik, harici API ve yapay zekâ (sahte HTTP / sahte model), sayfa ve uçtan uca senaryo
+dotnet test YasliBakim.slnx      # 353 test: birim, CRUD/kısıt, rol/sahiplik, harici API ve yapay zekâ (sahte HTTP / sahte model), sayfa ve uçtan uca senaryo
 dotnet test YasliBakim.slnx --filter UctanUcaTestleri   # yalnızca demo senaryosu
 dotnet test YasliBakim.slnx -s YasliBakim.Tests/coverlet.runsettings --collect:"XPlat Code Coverage"   # kod kapsamı
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular.sql   # örnek sorgular
@@ -98,5 +105,5 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular
 | 11 | İleri modül: yakın paneli ve acil durum (`v0.4.0`) | ✅ |
 | 12 | Raporlama / bildirimler: bakım raporu (`v0.5.0`) | ✅ |
 | 13 | Test ve hata ayıklama (`v0.5.1`) | ✅ |
-| 14 | Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı | ⏳ |
+| 14 | Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı (`v0.6.0`) | ✅ |
 | 15 | Final entegrasyon ve savunma hazırlığı | ⏳ |

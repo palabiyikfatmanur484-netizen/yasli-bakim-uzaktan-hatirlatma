@@ -77,7 +77,7 @@ public class YeniModel : PageModel
             await _aktiviteService.AktiviteEkleAsync(new AktiviteGirdisi(
                 Yasli.Id, User.BakiciId(), Form.Kategori!.Value, Form.SureDakika, Form.Zaman, Form.Not));
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (IsKuraliHatasi ex)
         {
             // İş kuralı hatası formda gösterilir, girilen değerler korunur.
             Hata = ex.Message;

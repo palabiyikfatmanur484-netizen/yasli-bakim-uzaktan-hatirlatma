@@ -78,7 +78,7 @@ public class DetayModel : PageModel
             await islem();
             Mesaj = basariMesaji;
         }
-        catch (InvalidOperationException ex)
+        catch (IsKuraliHatasi ex)
         {
             Mesaj = ex.Message;
         }

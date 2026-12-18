@@ -40,29 +40,33 @@ flowchart TB
 
 ## Klasör yapısı
 
+Güncel hâli (Hafta 14). Modül–sayfa–servis eşlemesi: [TeknikDokumantasyon.md](TeknikDokumantasyon.md#2-modüller).
+
 ```
 YasliBakim.slnx
-├── YasliBakim.Entities/        Varlık sınıfları (veritabanı tabloları)
-│   ├── Concrete/               BaseEntity, Yasli, Bakici, Hatirlatma ...
-│   └── Enums/                  Sabit değer listeleri
-├── YasliBakim.DataAccess/      Veritabanı erişimi (EF Core)
-│   ├── Abstract/               Repository arayüzleri
-│   ├── Concrete/               EF Core implementasyonları
-│   ├── Context/                DbContext, ilişkiler, kısıtlar, indeksler (Fluent API)
-│   ├── Migrations/             EF Core migration'ları
-│   └── Seed/                   Sentetik örnek veri
-├── YasliBakim.Business/        İş kuralları
-│   ├── Abstract/               Servis arayüzleri
-│   ├── Concrete/               Servis implementasyonları (Manager)
-│   ├── Guvenlik/               Parola hash'leme (PBKDF2)
-│   └── Zamanlama/              Hatırlatma tekrar hesabı ve onay kuralları
-├── yaslibakimapp/              Sunum katmanı (Razor Pages web uygulaması)
-│   ├── Guvenlik/               Oturum claim'leri, roller, oturum ve sahiplik kontrolü
-│   ├── Servisler/              Arka plan: kaçırılan hatırlatma kontrolü
-│   └── Pages/Hesap/            Giriş, kayıt, çıkış, erişim engellendi
-├── YasliBakim.Tests/           CRUD ve kısıt testleri (xUnit + SQLite in-memory)
-├── database/                   Şema script'i ve örnek SQL sorguları
-└── docs/                       ER diyagramı, mimari şema, veritabanı tasarımı
+├── YasliBakim.Entities/        Varlık sınıfları ve enum'lar (hiçbir katmana bağımlı değil)
+├── YasliBakim.DataAccess/      EF Core: repository'ler, DbContext (kısıt, indeks), migration'lar, sentetik örnek veri
+├── YasliBakim.Business/        İş katmanı
+│   ├── Abstract/ Concrete/     Servis arayüzleri ve Manager'lar
+│   ├── Kurallar/               Saf iş kuralları (anomali, bildirim, rapor, yakın paneli …)
+│   ├── Zamanlama/              Hatırlatma tekrar ve onay penceresi hesabı
+│   ├── Raporlama/              Rapor modeli, CSV yazıcı
+│   ├── Entegrasyon/ YapayZeka/ Harici servis arayüzleri (bildirim kanalı, konum, model)
+│   ├── Guvenlik/               PBKDF2 parola özeti
+│   └── IsKuraliHatasi.cs       Kullanıcıya gösterilen tek hata tipi
+├── yaslibakimapp/              Sunum katmanı (Razor Pages)
+│   ├── Pages/                  Sayfalar (Hesap, Panelim, Aktiviteler, Rapor, Bildirimler, Durum …)
+│   ├── Entegrasyon/            ntfy, Nominatim, Claude HTTP gerçeklemeleri
+│   ├── Servisler/              Arka plan servisleri, sağlık kontrolü
+│   ├── Guvenlik/               Claim'ler, roller, oturum ve sahiplik kontrolü
+│   ├── Grafikler/              Sunucuda SVG grafik üretimi
+│   ├── Kultur.cs               tr-TR biçimlendirme
+│   └── appsettings*.json       Gizli olmayan ayarlar (Production: bağlantı dizesi boş)
+├── YasliBakim.Tests/           xUnit: birim, bileşen (SQLite), sayfa ve uçtan uca testler
+├── database/                   İdempotent şema betiği ve örnek SQL sorguları
+├── docs/                       Tasarım, modül, test ve dağıtım belgeleri
+├── Dockerfile, docker-compose.yml, .env.example
+└── Directory.Build.props       Sürüm numarası (SemVer)
 ```
 
 ## Gerekçeler
