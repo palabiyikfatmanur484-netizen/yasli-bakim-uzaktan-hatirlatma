@@ -2,6 +2,8 @@
 
 Sürüm `0.5.1` · Tarih 17.12.2026 · Ortam: Windows 11, .NET 10, xUnit 2.9, bellekte SQLite (testler), SQL Server LocalDB (elle deneme)
 
+> **Güncelleme (Hafta 15):** toplam test 388. Hafta 14'te +7 (dağıtım, kültür, takvim uçları), Hafta 15'te +35 (yetki matrisi, final senaryosu: [Savunma.md](Savunma.md#2-final-entegrasyon-doğrulaması)). Aşağıdaki tablo ve kapsam ölçümü Hafta 13 sonudur.
+
 ## Sonuç
 
 | | |

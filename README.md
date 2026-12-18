@@ -2,7 +2,7 @@
 
 Yalnız yaşayan yaşlı bireylerin ilaç, randevu ve günlük rutinlerini hatırlatan; günlük durumlarını kaydeden ve olağan dışı bir durumda (kaçırılan ilaç, acil buton vb.) yakınlarını bilgilendiren web uygulaması.
 
-> **Durum:** Hafta 14: **`v0.6.0`, Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı.** 353 test. Canlı ortam ayarı, Docker, sağlık kontrolü, erişilebilirlik iyileştirmeleri. Başlangıç için: [Kurulum ve dağıtım](docs/Kurulum.md) · [Teknik dokümantasyon](docs/TeknikDokumantasyon.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
+> **Durum:** **`v1.0.0`, final sürüm (Hafta 15).** 388 test; her push'ta GitHub Actions ile derlenip test edilir. Başlangıç için: [Kurulum ve dağıtım](docs/Kurulum.md) · [Teknik dokümantasyon](docs/TeknikDokumantasyon.md) · [Savunma ve demo](docs/Savunma.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Modüller
 
@@ -34,6 +34,7 @@ Katmanlı mimari: **Sunum** (`yaslibakimapp`) → **İş** (`YasliBakim.Business
 - **Kurulum, ortam değişkenleri, canlıya alma:** [docs/Kurulum.md](docs/Kurulum.md)
 - **Teknik dokümantasyon (modüller, uç noktalar, arka plan işleri, hata yönetimi):** [docs/TeknikDokumantasyon.md](docs/TeknikDokumantasyon.md)
 - Arayüz ve erişilebilirlik: [docs/Erisilebilirlik.md](docs/Erisilebilirlik.md)
+- **Final entegrasyon, demo betiği, savunma:** [docs/Savunma.md](docs/Savunma.md)
 - Mimari şema ve klasör yapısı: [docs/Mimari.md](docs/Mimari.md)
 - ER diyagramı ve ilişkiler: [docs/ER-Diyagrami.md](docs/ER-Diyagrami.md)
 - Veritabanı, kısıtlar, indeksler ve CRUD: [docs/Veritabani.md](docs/Veritabani.md)
@@ -84,7 +85,7 @@ Ayrıntı: [docs/YapayZekaBileseni.md](docs/YapayZekaBileseni.md#çalıştırma)
 `yonetici@ornek.test` (Yönetici), `selin@ornek.test` (Bakıcı), `ayse@ornek.test` (Yaşlı). Tam liste: [docs/Guvenlik.md](docs/Guvenlik.md#demo-hesapları-yalnızca-geliştirme-ortamı).
 
 ```bash
-dotnet test YasliBakim.slnx      # 353 test: birim, CRUD/kısıt, rol/sahiplik, harici API ve yapay zekâ (sahte HTTP / sahte model), sayfa ve uçtan uca senaryo
+dotnet test YasliBakim.slnx      # 388 test: birim, CRUD/kısıt, rol/sahiplik, harici API ve yapay zekâ (sahte HTTP / sahte model), sayfa ve uçtan uca senaryo
 dotnet test YasliBakim.slnx --filter UctanUcaTestleri   # yalnızca demo senaryosu
 dotnet test YasliBakim.slnx -s YasliBakim.Tests/coverlet.runsettings --collect:"XPlat Code Coverage"   # kod kapsamı
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular.sql   # örnek sorgular
@@ -106,4 +107,4 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -d YasliBakimDb -i database/02_ornek_sorgular
 | 12 | Raporlama / bildirimler: bakım raporu (`v0.5.0`) | ✅ |
 | 13 | Test ve hata ayıklama (`v0.5.1`) | ✅ |
 | 14 | Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı (`v0.6.0`) | ✅ |
-| 15 | Final entegrasyon ve savunma hazırlığı | ⏳ |
+| 15 | Final entegrasyon ve savunma hazırlığı (`v1.0.0`) | ✅ |

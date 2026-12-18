@@ -24,6 +24,7 @@ Yapay zekâ (Claude) projede **danışman ve kod yardımcısı** olarak kullanı
 | 12 | Bakım raporu ve bildirimler | Aşağıda | 322 test (43 yeni), 2 mutasyon kontrolü, LocalDB'de çalıştırma ve grafiklerin ekran görüntüsüyle kontrolü | [BakimRaporu.md](BakimRaporu.md) |
 | 13 | Test ve hata ayıklama | Aşağıda | 346 test (24 yeni), kapsam ölçümü, LocalDB'de hatanın yeniden üretilmesi ve düzeltmenin doğrulanması | [TestRaporu.md](TestRaporu.md), [HataAyiklamaRaporu.md](HataAyiklamaRaporu.md) |
 | 14 | Dokümantasyon, arayüz, dağıtım | Aşağıda | 353 test (7 yeni), yayın çıktısı Production + LocalDB ile çalıştırıldı, 1 mutasyon kontrolü, ekran görüntüsü | [Kurulum.md](Kurulum.md), [Erisilebilirlik.md](Erisilebilirlik.md) |
+| 15 | Final entegrasyon ve savunma | Aşağıda | 388 test (35 yeni), yetki matrisi LocalDB'de, 1 mutasyon kontrolü, CI | [Savunma.md](Savunma.md) |
 
 ## Hafta 8 ayrıntısı
 
@@ -210,3 +211,13 @@ Kural sinyalleri (kural düzeyi: yuksek):
 - Gizlilik sayfasına "ntfy'ye tanı veya ilaç adı gönderilmez" yazılmıştı. Kod okununca bildirimde yaşlının adının, olay açıklamasının (kaçırılan hatırlatmanın başlığı, yani ilaç adı olabilir), acil durumda telefonun ve konumun gittiği görüldü. Sayfa gerçeğe göre yazıldı ve bu bir risk olarak kurulum kontrol listesine eklendi.
 - Erişilebilirlik belgesinde grafik mavisi için "4,5:1'in üzerinde" denmişti. Hesaplanınca 4,13:1 çıktı: grafik öğesi için yeterli (3:1), metin için değil. Belge düzeltildi.
 - Teknik dokümantasyon taslağında üç ayrıntı koddan farklıydı. ntfy yeniden deneme sayısı "en fazla 5" yazılmıştı; koddaki değer 3 (`BildirimKurallari.EnFazlaDeneme`). Acil buton metodu `AcilBildirAsync` diye uydurulmuştu; gerçek adı `AcilButonAsync`. Sıralama diyagramında adres olay açılırken çözülüyor gösterilmişti; gerçekte bildirim gönderilirken arka planda `BildirimManager` çözüyor. Üçü de düzeltildi.
+
+## Hafta 15 ayrıntısı
+
+| # | İstek / kullanım | Yapay zekânın katkısı | Benim kararım / değişikliğim | Doğrulama |
+|---|---|---|---|---|
+| 1 | Final entegrasyon testi | Rol × sayfa yetki matrisi fikri, final senaryosunun adımları | Beklenen değerler sayfa öz niteliklerinden çıkarıldı, sonuca uydurulmadı | 35 test ilk denemede geçti. Bu yüzden testin işe yaradığını görmek için Rapor sayfasından rol kısıtı kaldırıldı: test kırıldı |
+| 2 | Mutasyonun ortaya çıkardığı risk | — | Rol kısıtı kalkınca yaşlının **başka yaşlının raporunu** görebildiği görüldü (servis "bakıcı kimliği yok"u yönetici sayıyor). Final sürümde servis değiştirilmedi; risk CHANGELOG, Savunma ve "yeniden yapsam"a yazıldı | Kısıt yerindeyken matris testi ve LocalDB denemesi "engellendi" gösteriyor |
+| 3 | Gerçek uygulamada doğrulama | curl ile 3 rol × 19 adres betiği | — | LocalDB sonucu testteki matrisle 19/19 aynı; günlükte hata yok |
+| 4 | CI | GitHub Actions iş akışı | Windows çalıştırıcı (geliştirme ortamıyla aynı); gizli değer yok | Aynı komutlar (Release derleme, test, `publish --no-build`) yerelde çalıştırıldı |
+| 5 | Savunma belgesi | Demo betiği, sunum akışı, soru cevapları taslağı | Sayılar komutla sayıldı (commit, satır, migration) | Düğme adları koddan düzeltildi ("Aldım" değil "✓ Yaptım", "ACİL YARDIM"); "gerçek ntfy elle denendi" iddiası yanlıştı (yalnızca Nominatim denenmişti), düzeltildi |

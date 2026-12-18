@@ -3,6 +3,19 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 `0.x` sürümleri ilk geliştirme aşamasıdır: veri modeli ve arayüz henüz kararlı değildir.
 
+## [1.0.0] - 2026-12-18 (Hafta 15: Final entegrasyon ve savunma)
+
+İlk kararlı sürüm. Hafta 3–14'te geliştirilen tüm modüller birlikte doğrulandı.
+
+### Eklendi
+- Final entegrasyon testleri (35): 3 rol × 17 adres yetki matrisi, girişsiz erişim ve Hafta 7–14'ü tek akışta zincirleyen final senaryosu (toplam 388 test). Matris gerçek uygulamada (LocalDB) da çalıştırıldı ve sonuçlar 19 satırın 19'unda aynı çıktı.
+- Sürekli entegrasyon: GitHub Actions ile her push'ta derleme, test ve yayın çıktısı (`.github/workflows/ci.yml`).
+- [Savunma belgesi](docs/Savunma.md): demo betiği, sunum akışı, mimari kararların artı/eksileri, ölçeklendirme, "yeniden yapsam".
+
+### Bilinen sınırlar
+- Rapor ve benzeri sayfalarda yaşlının başka yaşlıların verisini görmesini yalnızca sayfadaki rol kısıtı engelliyor (servis "bakıcı kimliği yok" durumunu yönetici sayıyor). Kısıt testle korunuyor; servis düzeyinde ikinci bir kontrol sonraki sürüm için not edildi.
+- Yönetici arayüzünden yaşlı ekleme ve bakıcı atama yok; Docker dosyaları denenmedi; gerçek ntfy ve Claude çağrıları denenmedi.
+
 ## [0.6.0] - 2026-12-18 (Hafta 14: Dokümantasyon, arayüz iyileştirme, dağıtım hazırlığı)
 
 ### Eklendi
@@ -129,6 +142,7 @@ Hafta 3–8 çalışmalarının entegre edilmiş ilk çalışan sürümü.
 - Acil butona art arda basmak her seferinde yeni kritik alarm açıyordu; 5 dakika içinde açık acil olay varsa yenisi açılmaz.
 - Acil olay ve çözülme zamanı uygulama saatinden bağımsız `DateTime.Now` ile yazılıyordu.
 
+[1.0.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v1.0.0
 [0.6.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.6.0
 [0.5.1]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.5.1
 [0.5.0]: https://github.com/palabiyikfatmanur484-netizen/yasli-bakim-uzaktan-hatirlatma/releases/tag/v0.5.0

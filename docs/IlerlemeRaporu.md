@@ -1,5 +1,7 @@
 # İlerleme Raporu: Ara Sürüm v0.1.0 (Hafta 8)
 
+> **Final durum (Hafta 15, 18.12.2026):** `v1.0.0` etiketlendi. 388 / 388 test geçiyor, GitHub Actions ile her push'ta çalışıyor. Hafta 9–15'in tümü aşağıdaki "Sonraki aşama" listesinde ✅ ile işaretli. Son durum, sayılar ve demo: [Savunma.md](Savunma.md). Aşağıdaki bölümler Hafta 8 ara sürüm raporunun kendisidir.
+
 **Tarih:** 12.11.2026 · **Sürüm:** `v0.1.0` · **Test:** 126 / 126 geçiyor
 
 ## Özet
@@ -43,8 +45,9 @@ Proje planlanan takvimde. Kullanıcı yönetimi, veritabanı ve iki çekirdek mo
 1. ✅ **Bakım raporu ve bildirimler (Hafta 12, `v0.5.0`):** dönemsel rapor, grafikler, eksik veri uyarıları, bildirim geçmişi, CSV, saklama süresi. Ayrıntı: [BakimRaporu.md](BakimRaporu.md).
 1. ✅ **Test ve hata ayıklama (Hafta 13, `v0.5.1`):** 346 test, kapsam %98,1 / %90,6, uç değer testleriyle 4 hata. Ayrıntı: [TestRaporu.md](TestRaporu.md), [HataListesi.md](HataListesi.md).
 1. ✅ **Dokümantasyon, arayüz, dağıtım (Hafta 14, `v0.6.0`):** kurulum/dağıtım rehberi, teknik doküman, erişilebilirlik iyileştirmeleri, Production ayarı, Docker, sağlık kontrolü; dağıtım denemesinde 3 hata. Ayrıntı: [Kurulum.md](Kurulum.md), [TeknikDokumantasyon.md](TeknikDokumantasyon.md), [Erisilebilirlik.md](Erisilebilirlik.md).
-2. **Yönetici ekranları:** yaşlı hesabı açma, bakıcı-yaşlı atama/kaldırma (şu an yalnızca örnek veriyle).
-3. **Güvenlik:** IP tabanlı hız sınırlama (`AddRateLimiter`).
+1. ✅ **Final entegrasyon ve savunma (Hafta 15, `v1.0.0`):** yetki matrisi ve final senaryosu (35 test), LocalDB'de aynı matris, CI, savunma belgesi. Ayrıntı: [Savunma.md](Savunma.md).
+2. **Yönetici ekranları** (açık kaldı): yaşlı hesabı açma, bakıcı-yaşlı atama/kaldırma (şu an yalnızca örnek veriyle).
+3. **Güvenlik** (açık kaldı): IP tabanlı hız sınırlama (`AddRateLimiter`).
 4. Her modül sonrası: uçtan uca senaryonun genişletilmesi, sürüm artırımı (`0.2.0`, …) ve CHANGELOG.
 
 ## Riskler
